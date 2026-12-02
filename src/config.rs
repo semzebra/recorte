@@ -51,6 +51,8 @@ pub struct After {
     pub notify: bool,
     /// A notificação inclui uma miniatura da captura.
     pub notify_preview: bool,
+    /// Clarão e som de obturador ao copiar ou salvar.
+    pub feedback: bool,
 }
 
 impl Default for After {
@@ -61,6 +63,7 @@ impl Default for After {
             open_editor: true,
             notify: true,
             notify_preview: true,
+            feedback: true,
         }
     }
 }

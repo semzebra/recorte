@@ -160,6 +160,16 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "No action on: Recorte will copy to the clipboard.",
         "Ninguna acción activada: Recorte copiará al portapapeles.",
     ),
+    (
+        "Flash e som ao confirmar",
+        "Flash and sound on confirm",
+        "Flash y sonido al confirmar",
+    ),
+    (
+        "Um clarão rápido e o som de obturador quando você copia ou salva",
+        "A quick flash and shutter sound when you copy or save",
+        "Un destello rápido y el sonido de obturador al copiar o guardar",
+    ),
     ("Captura", "Capture", "Captura"),
     (
         "Atraso antes de capturar",

@@ -8,6 +8,7 @@ mod cli;
 mod clip;
 mod config;
 mod demo;
+mod feedback;
 mod files;
 mod i18n;
 mod icons;

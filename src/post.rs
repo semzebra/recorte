@@ -64,6 +64,9 @@ pub fn finish(img: &RgbaImage, cfg: &Config, action: Action) -> Result<Option<Pa
         files: cfg.files.clone(),
     };
     run(img, &plan)?;
+    if cfg.after.feedback {
+        crate::feedback::shutter();
+    }
     Ok(saved)
 }
 

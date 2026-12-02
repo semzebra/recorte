@@ -17,7 +17,7 @@ _Editor sobre uma imagem de demonstração (`RECORTE_DEMO=1`)._
 - **Tela inteira** direto, sem seleção, e **atraso** configurável antes de capturar.
 - **Editor:** lápis, linha, seta, retângulo, círculo, marca-texto, texto (com fundo "etiqueta"),
   marcador numerado e pixelar; linhas tracejadas ou pontilhadas; sombra; mover, apagar, desfazer e refazer.
-- **Depois de capturar:** copiar e/ou salvar (PNG, JPG ou WebP), com notificação, miniatura e botões.
+- **Depois de capturar:** copiar e/ou salvar (PNG, JPG ou WebP), com flash e som de obturador, notificação, miniatura e botões.
 - **Configurações** em janela própria, tema claro/escuro e atalhos globais no GNOME.
 - **Idiomas:** português (Brasil), inglês (EUA) e espanhol (Espanha), em Configurações > Geral. "Automático" segue o idioma do sistema.
 - **Wayland e X11:** no Wayland a captura vem do portal do sistema; no X11 a tela é lida direto do servidor.
@@ -130,7 +130,7 @@ Abra pelo menu do aplicativo (clique direito no ícone), pela engrenagem da barr
 
 ![Janela de configurações do Recorte, aba Geral](docs/img/configuracoes.png)
 
-- **Geral:** idioma da interface, copiar, salvar automaticamente, abrir (ou não) o editor, notificação e miniatura, e o atraso antes de capturar.
+- **Geral:** idioma da interface, flash e som ao confirmar, copiar, salvar automaticamente, abrir (ou não) o editor, notificação e miniatura, e o atraso antes de capturar.
 - **Atalhos:** liga e troca os três atalhos globais no GNOME (região, tela inteira, região com atraso) e lista as teclas do editor.
 - **Ferramentas:** cor, espessura, estilo e sombra iniciais de cada ferramenta.
 - **Aparência:** tema (sistema, escuro, claro), cor de destaque, escurecimento, lupa e dimensões.

@@ -364,6 +364,17 @@ impl Settings {
                     });
                 },
             );
+            widgets::divider(ui);
+            widgets::row(
+                ui,
+                t("Flash e som ao confirmar"),
+                Some(t(
+                    "Um clarão rápido e o som de obturador quando você copia ou salva",
+                )),
+                |ui| {
+                    widgets::toggle(ui, &mut cfg.after.feedback);
+                },
+            );
             if !cfg.after.copy && !cfg.after.save {
                 ui.add_space(8.0);
                 ui.label(

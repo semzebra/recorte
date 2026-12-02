@@ -15,6 +15,7 @@ mantém nenhum processo em segundo plano e não exige bibliotecas de desenvolvim
   marcador numerado e pixelar; linhas tracejadas ou pontilhadas; sombra; mover, apagar, desfazer e refazer.
 - **Depois de capturar:** copiar e/ou salvar (PNG, JPG ou WebP), com notificação, miniatura e botões.
 - **Configurações** em janela própria, tema claro/escuro e atalhos globais no GNOME.
+- **Wayland e X11:** no Wayland a captura vem do portal do sistema; no X11 a tela é lida direto do servidor.
 
 ## Instalação
 
@@ -26,7 +27,9 @@ Baixe o `.deb` na página de [Releases](https://github.com/valdecirdev/recorte/r
 sudo apt install ./recorte_*_amd64.deb
 ```
 
-Depois, abra **Configurações > Atalhos** e ligue a tecla Print ao Recorte (no GNOME).
+Depois, ligue a tecla Print ao Recorte. No GNOME, use **Configurações > Atalhos** do próprio Recorte
+(`recorte --settings`). Em outros ambientes (Cinnamon do Mint, XFCE, KDE), crie o atalho nas
+configurações de teclado do sistema, com o comando `recorte` (ou `recorte --fullscreen`).
 
 ### A partir do código-fonte
 
@@ -52,12 +55,13 @@ cargo install cargo-deb --locked
 | Ambiente | Situação |
 |---|---|
 | Debian 12, GNOME, Wayland | testado |
+| Sessão X11 (Mint/Cinnamon, Ubuntu em Xorg) | captura direta no servidor X, sem portal; implementada, **ainda em validação** |
 | Ubuntu 22.04+ e Linux Mint 21+ | esperado (o executável exige glibc 2.35), ainda sem teste |
-| X11 | previsto (layout de monitores via RandR), ainda sem teste |
 | KDE e outros no Wayland | a captura usa o portal do sistema; o atalho global não é configurado automaticamente |
 | Windows | ainda não suportado |
 
-Relatos de teste em outros ambientes são bem-vindos nas [issues](https://github.com/valdecirdev/recorte/issues).
+Os atalhos globais configurados pelo Recorte só existem para o GNOME; nos demais ambientes o atalho
+é criado à mão (veja acima). Relatos de teste em outros ambientes são bem-vindos nas [issues](https://github.com/valdecirdev/recorte/issues).
 
 ## Modos de captura
 
@@ -127,9 +131,11 @@ Abra pelo menu do aplicativo (clique direito no ícone), pela engrenagem da barr
 
 ## Como funciona
 
-- **Captura:** no Linux pelo portal `xdg-desktop-portal` (Wayland e X11).
-- **Monitores:** o layout vem do protocolo xdg-output (Wayland) ou RandR (X11), e a imagem única do
-  portal é recortada por monitor.
+- **Captura:** em Wayland, pelo portal `xdg-desktop-portal`. Em sessão X11 pura (sem `WAYLAND_DISPLAY`),
+  lê a janela raiz direto do servidor X, o que dispensa o portal. Se isso falhar, usa o portal.
+  No XWayland a janela raiz vem vazia, por isso essa via só é usada em X11 de verdade.
+- **Monitores:** o layout vem do protocolo xdg-output (Wayland) ou RandR (X11), e a imagem única da
+  captura é recortada por monitor.
 - **Clipboard e notificação (Linux):** o dono do clipboard precisa continuar vivo, então ao copiar um
   processo filho minúsculo (`recorte --post`) segura a imagem até você copiar outra coisa. É esse
   mesmo processo que mostra a notificação.
@@ -149,7 +155,7 @@ RECORTE_DEBUG=1 cargo run --release  # mostra o layout de monitores e o tempo de
 
 `RECORTE_DEMO=1` abre uma tela cheia com imagem sintética (só para testes visuais; feche com `Esc`).
 
-Módulos: `capture` (portal), `monitors` (layout), `selection` (alças, mover/redimensionar), `annot`
+Módulos: `capture` (portal e X11), `monitors` (layout), `selection` (alças, mover/redimensionar), `annot`
 (formas, hit-test e render final), `text` (fonte), `clip` (clipboard), `post` e `notify` (depois de
 capturar), `cli` (argumentos), `shortcut` (atalhos do GNOME), `config` e `files` (configuração e
 arquivos), `theme`, `icons` e `widgets` (aparência), `app` e `app/ui` (editor), `settings`

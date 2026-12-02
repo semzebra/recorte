@@ -3,31 +3,25 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
-## [Não lançado]
+## [0.2.0] - 2026-12-02
 
-### Novidades
-- **Fixar na tela** (`Ctrl+P` ou o alfinete da barra): a captura vira uma janela flutuante sem borda. Arraste para mover, role o mouse para ampliar, Esc, botão direito ou duplo clique fecham. No GNOME com Wayland o sistema ignora "sempre por cima"; use o menu da janela (Alt+Espaço > Sempre no topo).
+Fecha o conjunto de funcionalidades da série 0.x por enquanto: a próxima fase é validação, aprimoramento e correções.
+
+### Adicionado
+- **Fixar na tela** (`Ctrl+P` ou o alfinete da barra): a captura vira uma janela flutuante sem borda. Arraste para mover, role o mouse para ampliar; Esc, botão direito ou duplo clique fecham. No GNOME com Wayland o sistema ignora "sempre por cima": use o menu da janela (Alt+Espaço > Sempre no topo).
 - **Abrir com…** (`Ctrl+O` ou o botão da barra): mostra o seletor de programas do sistema e abre a captura nele. Com "salvar" ligado o arquivo vai para a pasta das capturas; senão, para `~/.cache/recorte`, limpo depois de um dia.
+- **Idiomas:** português (Brasil), inglês (EUA) e espanhol (Espanha), em **Configurações > Geral > Idioma**. "Automático" segue o idioma do sistema e cai em inglês se não for pt nem es. Vale na hora. `recorte --help` e os erros de uso também seguem o idioma.
+- **Flash e som de obturador** ao copiar ou salvar, quando a captura "vale". Desligue em **Configurações > Geral > Flash e som ao confirmar**. O som usa `canberra-gtk-play`, `paplay` ou `pw-play`, o que existir; sem nenhum, fica em silêncio. No GNOME o efeito do próprio sistema ainda dispara ao abrir o Recorte, porque vem do portal de captura.
+- **Captura direta no X11** (Mint/Cinnamon, Ubuntu em Xorg), sem o portal; se falhar, volta ao portal. Em Wayland nada muda. **Ainda não foi validada em um X11 real.**
+- `./install.sh --update [RAMO]`: baixa a versão mais recente do ramo, recompila e reinstala.
+
+### Alterado
 - **Nova identidade visual:** logo, paleta (Grafite, Superfície, Névoa, Cinza e Violeta) e textos mais diretos ("Copiado.", "Salvo.").
-- `recorte --help` e os erros de uso seguem o idioma escolhido.
-- Janela e monitor passam a ser associados pela posição quando o sistema a informa (X11), o que resolve monitores de mesmo tamanho. No Wayland o sistema não informa a posição e vale o tamanho.
+- Janela e monitor são associados pela posição quando o sistema a informa (X11), o que resolve monitores de mesmo tamanho. No Wayland o sistema não informa a posição e continua valendo o tamanho.
 
-### Idiomas
-- A interface fala português (Brasil), inglês (EUA) e espanhol (Espanha). Escolha em **Configurações > Geral > Idioma**; "Automático" segue o idioma do sistema (e cai em inglês se não for pt ou es). Vale na hora.
-- Mensagens técnicas de erro e a ajuda de `recorte --help` continuam em português.
-
-### Aviso de captura
-- Clarão curto na seleção e som de obturador ao copiar ou salvar (a captura só "vale" nesse momento). Desligue em **Configurações > Geral > Flash e som ao confirmar**. No GNOME o efeito do próprio sistema ainda dispara ao abrir o Recorte, porque vem do portal de captura. O som usa `canberra-gtk-play`, `paplay` ou `pw-play`, o que existir; sem nenhum, fica em silêncio.
-
-### Correções
+### Corrigido
 - O nome da ferramenta no painel de opções do editor agora também é traduzido.
 - Só uma captura por vez: apertar o atalho com o Recorte aberto não abre outro por cima (`RECORTE_ALLOW_MULTIPLE=1` desliga).
-
-### Instalação
-- `./install.sh --update [RAMO]` baixa a versão mais recente do ramo, recompila e reinstala.
-
-### Captura
-- Em sessões X11 (Linux Mint/Cinnamon, Ubuntu em Xorg) a tela é lida direto do servidor, sem o portal. Se falhar, volta ao portal. Em Wayland nada muda.
 
 ## [0.1.0] - 2026-12-02
 

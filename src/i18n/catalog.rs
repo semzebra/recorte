@@ -383,13 +383,13 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ("Tamanho", "Size", "Tamaño"),
     ("1 ou M", "1 or M", "1 o M"),
     (
-        "Captura copiada e salva",
-        "Capture copied and saved",
-        "Captura copiada y guardada",
+        "Copiado e salvo.",
+        "Copied and saved.",
+        "Copiado y guardado.",
     ),
-    ("Captura copiada", "Capture copied", "Captura copiada"),
-    ("Captura salva", "Capture saved", "Captura guardada"),
-    ("Captura pronta", "Capture ready", "Captura lista"),
+    ("Copiado.", "Copied.", "Copiado."),
+    ("Salvo.", "Saved.", "Guardado."),
+    ("Pronto.", "Done.", "Listo."),
     ("Abrir", "Open", "Abrir"),
     ("Salvar", "Save", "Guardar"),
     (
@@ -436,9 +436,9 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ),
     ("atalho vazio", "empty shortcut", "atajo vacío"),
     (
-        "já é o atalho de «{name}»",
-        "already the shortcut for “{name}”",
-        "ya es el atajo de «{name}»",
+        "Esse atalho já é de «{name}». Escolha outro.",
+        "That shortcut already belongs to “{name}”. Pick another.",
+        "Ese atajo ya es de «{name}». Elige otro.",
     ),
     (
         "escolhe uma região e abre o editor",

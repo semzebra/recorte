@@ -160,26 +160,15 @@ impl Settings {
     fn nav(&mut self, ui: &mut egui::Ui) {
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(vec2(38.0, 38.0), Sense::hover());
-            ui.painter().rect_filled(rect, 10.0, theme::accent());
-            let st = Stroke::new(2.2, Color32::WHITE);
-            let (l, t, r, b, n) = (
-                rect.left() + 10.0,
-                rect.top() + 10.0,
-                rect.right() - 10.0,
-                rect.bottom() - 10.0,
-                6.0,
+            ui.painter()
+                .rect_filled(rect, 11.0, Color32::from_rgb(23, 23, 28));
+            ui.painter().rect_stroke(
+                rect,
+                11.0,
+                Stroke::new(1.0, Color32::from_rgb(42, 42, 51)),
+                egui::StrokeKind::Inside,
             );
-            for (cx, cy, dx, dy) in [
-                (l, t, 1.0, 1.0),
-                (r, t, -1.0, 1.0),
-                (l, b, 1.0, -1.0),
-                (r, b, -1.0, -1.0),
-            ] {
-                ui.painter()
-                    .line_segment([Pos2::new(cx, cy), Pos2::new(cx + dx * n, cy)], st);
-                ui.painter()
-                    .line_segment([Pos2::new(cx, cy), Pos2::new(cx, cy + dy * n)], st);
-            }
+            icons::logo(ui.painter(), rect.shrink(6.0));
             ui.vertical(|ui| {
                 ui.spacing_mut().item_spacing.y = 0.0;
                 ui.label(

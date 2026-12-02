@@ -7,6 +7,10 @@ Captura de tela leve para Linux, escrita em Rust, com editor de anotações no e
 setas, texto, marcadores numerados, marca-texto, pixelar e mais. É um executável único, não
 mantém nenhum processo em segundo plano e não exige bibliotecas de desenvolvimento do sistema.
 
+![Editor do Recorte com barra de ferramentas, painel da seta, marcadores numerados e elipse tracejada](docs/img/editor.png)
+
+_Editor sobre uma imagem de demonstração (`RECORTE_DEMO=1`)._
+
 ## Recursos
 
 - **Captura de região** com lupa de pixels (mostra a cor em hex) e suporte a vários monitores.
@@ -122,6 +126,8 @@ proporção (quadrado, ou linhas em múltiplos de 45°).
 Abra pelo menu do aplicativo (clique direito no ícone), pela engrenagem da barra do editor ou com
 `recorte --settings`. As alterações são salvas na hora em `~/.config/recorte/config.toml`.
 `Esc` ou `Ctrl+W` fecham a janela.
+
+![Janela de configurações do Recorte, aba Geral](docs/img/configuracoes.png)
 
 - **Geral:** copiar, salvar automaticamente, abrir (ou não) o editor, notificação e miniatura, e o atraso antes de capturar.
 - **Atalhos:** liga e troca os três atalhos globais no GNOME (região, tela inteira, região com atraso) e lista as teclas do editor.

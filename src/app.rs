@@ -53,8 +53,8 @@ struct Screen {
     original: RgbaImage,
     baked: RgbaImage,
     tex: egui::TextureHandle,
-    /// Tamanho lógico do monitor, usado para casar janela e monitor.
-    logical: Option<(f32, f32)>,
+    /// Posição e tamanho lógicos do monitor [x, y, w, h], para casar janela e monitor.
+    logical: Option<[f32; 4]>,
 }
 
 /// O que o mouse está fazendo enquanto o botão está apertado.
@@ -173,6 +173,40 @@ pub struct App {
 /// Camada do clarão (id estável, criado uma vez).
 static FLASH_LAYER: std::sync::OnceLock<egui::Id> = std::sync::OnceLock::new();
 
+/// Escolhe o monitor de uma janela. `rects` são os monitores [x, y, w, h]; `center` é o centro
+/// da janela, quando o sistema informa a posição; `size` é o tamanho do monitor onde ela está.
+/// A posição manda, mas só vale se o tamanho do monitor achado confere; sem posição (Wayland),
+/// vale o tamanho; sem nada que case, fica o `win` original.
+fn pick_screen(
+    rects: &[Option<[f32; 4]>],
+    center: Option<(f32, f32)>,
+    size: Option<(f32, f32)>,
+    win: usize,
+) -> usize {
+    let fits =
+        |r: &[f32; 4]| size.is_none_or(|(w, h)| (r[2] - w).abs() < 3.0 && (r[3] - h).abs() < 3.0);
+    if let Some((cx, cy)) = center {
+        let hit = rects.iter().position(|r| {
+            r.is_some_and(|r| {
+                cx >= r[0] && cx < r[0] + r[2] && cy >= r[1] && cy < r[1] + r[3] && fits(&r)
+            })
+        });
+        if let Some(i) = hit {
+            return i;
+        }
+    }
+    if size.is_none() {
+        return win;
+    }
+    if rects.get(win).copied().flatten().is_some_and(|r| fits(&r)) {
+        return win;
+    }
+    rects
+        .iter()
+        .position(|r| r.is_some_and(|r| fits(&r)))
+        .unwrap_or(win)
+}
+
 fn color_image(img: &RgbaImage) -> egui::ColorImage {
     egui::ColorImage::from_rgba_unmultiplied(
         [img.width() as usize, img.height() as usize],
@@ -192,7 +226,7 @@ fn handle_cursor(h: Handle) -> CursorIcon {
 impl App {
     pub fn new(
         ctx: &egui::Context,
-        pieces: Vec<(RgbaImage, Option<(f32, f32)>)>,
+        pieces: Vec<(RgbaImage, Option<[f32; 4]>)>,
         cfg: Config,
     ) -> Self {
         theme::set(Palette::from_config(&cfg.appearance));
@@ -304,23 +338,23 @@ impl App {
         ctx.send_viewport_cmd_to(egui::ViewportId::ROOT, egui::ViewportCommand::Close);
     }
 
-    /// Qual monitor a janela `win` está cobrindo, conferindo pelo tamanho.
+    /// Qual monitor a janela `win` está cobrindo. Prefere a posição da janela (quando o
+    /// sistema a informa, como no X11); senão confere pelo tamanho do monitor.
     fn screen_for_window(&self, ctx: &egui::Context, win: usize) -> usize {
         if self.screens.len() < 2 {
             return 0;
         }
-        let Some(ms) = ctx.input(|i| i.viewport().monitor_size) else {
-            return win;
-        };
-        let fits = |s: &Screen| {
-            s.logical
-                .is_some_and(|(w, h)| (w - ms.x).abs() < 3.0 && (h - ms.y).abs() < 3.0)
-        };
-        if fits(&self.screens[win]) {
-            win
-        } else {
-            self.screens.iter().position(fits).unwrap_or(win)
-        }
+        let (outer, ms) = ctx.input(|i| {
+            let v = i.viewport();
+            (v.outer_rect, v.monitor_size)
+        });
+        let rects: Vec<Option<[f32; 4]>> = self.screens.iter().map(|s| s.logical).collect();
+        pick_screen(
+            &rects,
+            outer.map(|r| (r.center().x, r.center().y)),
+            ms.map(|v| (v.x, v.y)),
+            win,
+        )
     }
 
     fn reset_screen(&mut self, i: usize) {
@@ -539,6 +573,32 @@ impl App {
         }
     }
 
+    /// Fixa a captura numa janela flutuante e fecha o editor.
+    fn do_pin(&mut self, ctx: &egui::Context) {
+        let Some(img) = self.export() else { return };
+        let sent = crate::external::save_temp(&img, "fixada")
+            .and_then(|p| crate::external::spawn_child("--pin", &p));
+        match sent {
+            Ok(()) => Self::close_all(ctx),
+            Err(e) => self.message = Some(e),
+        }
+    }
+
+    /// Abre a captura em outro programa (escolhido no seletor do sistema) e fecha o editor.
+    /// Com "salvar" ligado, o arquivo vai para a pasta das capturas; senão, para o cache.
+    fn do_open_with(&mut self, ctx: &egui::Context) {
+        let Some(img) = self.export() else { return };
+        let file = if self.cfg.after.save {
+            crate::files::save(&img, &self.cfg.files)
+        } else {
+            crate::external::save_temp(&img, "aberta")
+        };
+        match file.and_then(|p| crate::external::spawn_child("--open-with", &p)) {
+            Ok(()) => Self::close_all(ctx),
+            Err(e) => self.message = Some(e),
+        }
+    }
+
     /// Fecha o editor e abre a janela de configurações.
     fn open_settings(&mut self, ctx: &egui::Context) {
         if let Ok(exe) = std::env::current_exe() {
@@ -552,7 +612,7 @@ impl App {
         if self.editing.is_some() || self.closing.is_some() {
             return;
         }
-        let (esc, enter, copy, save, undo, redo, delete, key) = ctx.input(|i| {
+        let (esc, enter, copy, save, undo, redo, delete, key, pin, open) = ctx.input(|i| {
             let ctrl = i.modifiers.command;
             let shift = i.modifiers.shift;
             let copy_ev = i.events.iter().any(|e| matches!(e, egui::Event::Copy))
@@ -571,6 +631,8 @@ impl App {
                 ctrl && ((shift && i.key_pressed(egui::Key::Z)) || i.key_pressed(egui::Key::Y)),
                 i.key_pressed(egui::Key::Delete),
                 key,
+                ctrl && i.key_pressed(egui::Key::P),
+                ctrl && i.key_pressed(egui::Key::O),
             )
         });
         if esc {
@@ -579,6 +641,10 @@ impl App {
             self.do_primary(ctx);
         } else if save {
             self.do_save(ctx);
+        } else if pin {
+            self.do_pin(ctx);
+        } else if open {
+            self.do_open_with(ctx);
         } else if redo {
             self.redo_action();
         } else if undo {
@@ -1187,5 +1253,52 @@ fn draw_annot(
                 );
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod monitor_pick_tests {
+    use super::pick_screen;
+
+    // Dois monitores iguais, lado a lado.
+    const A: Option<[f32; 4]> = Some([0.0, 0.0, 1920.0, 1080.0]);
+    const B: Option<[f32; 4]> = Some([1920.0, 0.0, 1920.0, 1080.0]);
+
+    #[test]
+    fn position_decides_when_sizes_are_equal() {
+        // A janela 0 caiu no monitor da direita: só a posição denuncia.
+        assert_eq!(
+            pick_screen(&[A, B], Some((2900.0, 500.0)), Some((1920.0, 1080.0)), 0),
+            1
+        );
+        assert_eq!(
+            pick_screen(&[A, B], Some((900.0, 500.0)), Some((1920.0, 1080.0)), 1),
+            0
+        );
+    }
+
+    #[test]
+    fn without_position_the_size_decides() {
+        let small = Some([3840.0, 0.0, 1280.0, 720.0]);
+        // Wayland: só o tamanho. A janela 0 está num monitor 1280x720.
+        assert_eq!(pick_screen(&[A, small], None, Some((1280.0, 720.0)), 0), 1);
+        // Tamanhos iguais e sem posição: fica a ordem original.
+        assert_eq!(pick_screen(&[A, B], None, Some((1920.0, 1080.0)), 1), 1);
+    }
+
+    #[test]
+    fn bogus_position_falls_back_to_size() {
+        // Posição (0,0) caiu no monitor A, mas a janela diz estar num 1280x720.
+        let small = Some([1920.0, 0.0, 1280.0, 720.0]);
+        assert_eq!(
+            pick_screen(&[A, small], Some((10.0, 10.0)), Some((1280.0, 720.0)), 0),
+            1
+        );
+    }
+
+    #[test]
+    fn nothing_known_keeps_the_window_index() {
+        assert_eq!(pick_screen(&[None, None], None, None, 1), 1);
+        assert_eq!(pick_screen(&[A, B], Some((9999.0, 9999.0)), None, 0), 0);
     }
 }

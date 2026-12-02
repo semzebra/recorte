@@ -9,10 +9,10 @@ use crate::post::Plan;
 /// Título da notificação conforme o que foi feito.
 pub fn summary(plan: &Plan) -> &'static str {
     match (plan.copy, plan.saved.is_some()) {
-        (true, true) => t("Captura copiada e salva"),
-        (true, false) => t("Captura copiada"),
-        (false, true) => t("Captura salva"),
-        (false, false) => t("Captura pronta"),
+        (true, true) => t("Copiado e salvo."),
+        (true, false) => t("Copiado."),
+        (false, true) => t("Salvo."),
+        (false, false) => t("Pronto."),
     }
 }
 
@@ -164,7 +164,7 @@ mod linux {
                     }
                     "save" => match crate::files::save(img, &plan.files) {
                         Ok(p) => simple(
-                            t("Captura salva"),
+                            t("Salvo."),
                             &p.file_name()
                                 .map(|f| f.to_string_lossy().into_owned())
                                 .unwrap_or_default(),
@@ -199,10 +199,10 @@ mod tests {
 
     #[test]
     fn summary_matches_what_happened() {
-        assert_eq!(summary(&plan(true, false)), "Captura copiada");
-        assert_eq!(summary(&plan(true, true)), "Captura copiada e salva");
-        assert_eq!(summary(&plan(false, true)), "Captura salva");
-        assert_eq!(summary(&plan(false, false)), "Captura pronta");
+        assert_eq!(summary(&plan(true, false)), "Copiado.");
+        assert_eq!(summary(&plan(true, true)), "Copiado e salvo.");
+        assert_eq!(summary(&plan(false, true)), "Salvo.");
+        assert_eq!(summary(&plan(false, false)), "Pronto.");
     }
 
     #[test]

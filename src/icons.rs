@@ -21,6 +21,8 @@ pub enum Icon {
     Undo,
     Redo,
     Save,
+    Pin,
+    OpenWith,
     Copy,
     Settings,
     Sliders,
@@ -133,6 +135,30 @@ pub fn paint(p: &Painter, icon: Icon, rect: Rect, color: Color32) {
             line(&[(7.0, 10.0), (12.0, 15.0), (17.0, 10.0)]);
             line(&[(4.0, 15.0), (4.0, 20.0), (20.0, 20.0), (20.0, 15.0)]);
         }
+        Icon::Pin => {
+            // alfinete: cabeça, haste e ponta
+            closed(&[
+                (9.0, 3.5),
+                (15.0, 3.5),
+                (14.0, 11.0),
+                (17.5, 14.0),
+                (6.5, 14.0),
+                (10.0, 11.0),
+            ]);
+            line(&[(12.0, 14.0), (12.0, 21.0)]);
+        }
+        Icon::OpenWith => {
+            // caixa com seta saindo pelo canto
+            line(&[
+                (10.0, 5.0),
+                (5.0, 5.0),
+                (5.0, 19.0),
+                (19.0, 19.0),
+                (19.0, 14.0),
+            ]);
+            line(&[(13.0, 4.0), (20.0, 4.0), (20.0, 11.0)]);
+            line(&[(20.0, 4.0), (11.0, 13.0)]);
+        }
         Icon::Settings => {
             p.circle_stroke(pt(12.0, 12.0), 3.2 * k, stroke);
             p.circle_stroke(pt(12.0, 12.0), 7.2 * k, stroke);
@@ -195,4 +221,49 @@ pub fn paint(p: &Painter, icon: Icon, rect: Rect, color: Color32) {
             ]);
         }
     }
+}
+
+/// Símbolo do Recorte (dois cantos de corte, o contorno de onde a peça estava e a peça
+/// violeta), desenhado na grade 48×48 do manual da marca dentro de `rect`.
+pub fn logo(p: &Painter, rect: Rect) {
+    let k = rect.width() / 48.0;
+    let pt = |x: f32, y: f32| Pos2::new(rect.left() + x * k, rect.top() + y * k);
+    let mist = Color32::from_rgb(236, 236, 241);
+    let violet = Color32::from_rgb(124, 92, 255);
+    let thick = Stroke::new(4.0 * k, mist);
+    // Cantos de corte, com pontas arredondadas.
+    for pts in [
+        [(6.0, 18.0), (6.0, 6.0), (18.0, 6.0)],
+        [(42.0, 30.0), (42.0, 42.0), (30.0, 42.0)],
+    ] {
+        let v: Vec<Pos2> = pts.iter().map(|(x, y)| pt(*x, *y)).collect();
+        p.add(Shape::line(v.clone(), thick));
+        for end in [v[0], v[1], v[2]] {
+            p.circle_filled(end, 2.0 * k, mist);
+        }
+    }
+    // Contorno de origem: quadrado tracejado a 45% de opacidade.
+    let ghost = Stroke::new(1.6 * k, mist.gamma_multiply(0.45));
+    let r = 3.0;
+    let (l, t, rr, b) = (13.0, 17.0, 31.0, 35.0);
+    let mut outline = Vec::new();
+    for (cx, cy, a0) in [
+        (rr - r, t + r, -90.0_f32),
+        (rr - r, b - r, 0.0),
+        (l + r, b - r, 90.0),
+        (l + r, t + r, 180.0),
+    ] {
+        for i in 0..=6 {
+            let a = (a0 + 90.0 * i as f32 / 6.0).to_radians();
+            outline.push(pt(cx + r * a.cos(), cy + r * a.sin()));
+        }
+    }
+    outline.push(outline[0]);
+    p.extend(Shape::dashed_line(&outline, ghost, 2.6 * k, 2.4 * k));
+    // A peça que saiu do lugar.
+    p.rect_filled(
+        Rect::from_min_max(pt(20.0, 9.0), pt(39.0, 28.0)),
+        3.5 * k,
+        violet,
+    );
 }

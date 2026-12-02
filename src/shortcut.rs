@@ -221,7 +221,10 @@ pub fn set(slot: Slot, accel: &str) -> Result<(), String> {
         return Err(t("atalho vazio").into());
     }
     if let Some(other) = find_conflict(slot, accel, &current) {
-        return Err(tf("já é o atalho de «{name}»", &[("name", other.title())]));
+        return Err(tf(
+            "Esse atalho já é de «{name}». Escolha outro.",
+            &[("name", other.title())],
+        ));
     }
     if let Some(old) = current(slot) {
         release(&old);

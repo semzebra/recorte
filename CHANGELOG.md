@@ -5,6 +5,13 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Novidades
+- **Fixar na tela** (`Ctrl+P` ou o alfinete da barra): a captura vira uma janela flutuante sem borda. Arraste para mover, role o mouse para ampliar, Esc, botão direito ou duplo clique fecham. No GNOME com Wayland o sistema ignora "sempre por cima"; use o menu da janela (Alt+Espaço > Sempre no topo).
+- **Abrir com…** (`Ctrl+O` ou o botão da barra): mostra o seletor de programas do sistema e abre a captura nele. Com "salvar" ligado o arquivo vai para a pasta das capturas; senão, para `~/.cache/recorte`, limpo depois de um dia.
+- **Nova identidade visual:** logo, paleta (Grafite, Superfície, Névoa, Cinza e Violeta) e textos mais diretos ("Copiado.", "Salvo.").
+- `recorte --help` e os erros de uso seguem o idioma escolhido.
+- Janela e monitor passam a ser associados pela posição quando o sistema a informa (X11), o que resolve monitores de mesmo tamanho. No Wayland o sistema não informa a posição e vale o tamanho.
+
 ### Idiomas
 - A interface fala português (Brasil), inglês (EUA) e espanhol (Espanha). Escolha em **Configurações > Geral > Idioma**; "Automático" segue o idioma do sistema (e cai em inglês se não for pt ou es). Vale na hora.
 - Mensagens técnicas de erro e a ajuda de `recorte --help` continuam em português.

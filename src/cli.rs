@@ -3,6 +3,8 @@
 
 //! Argumentos da linha de comando.
 
+use crate::i18n::{t, tf};
+
 /// O que o processo deve fazer.
 #[derive(Debug, PartialEq, Eq, Clone, Copy)]
 pub enum Mode {
@@ -11,11 +13,17 @@ pub enum Mode {
     Settings,
     /// Processo filho, sem janela: segura o clipboard e mostra a notificação.
     Post,
+    /// Processo filho: escolhe com que programa abrir o arquivo (`--open-with ARQUIVO`).
+    OpenWith,
+    /// Processo filho: janela flutuante com a captura (`--pin ARQUIVO`).
+    Pin,
 }
 
-#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 pub struct Cli {
     pub mode: Mode,
+    /// Arquivo de `--pin` e `--open-with`.
+    pub file: Option<std::path::PathBuf>,
     /// Captura toda a área de trabalho e age direto, sem selecionar região.
     pub fullscreen: bool,
     /// `None`: sem a opção. `Some(None)`: `--delay` sem número. `Some(Some(n))`: `--delay n`.
@@ -25,34 +33,92 @@ pub struct Cli {
 /// Espera usada por `--delay` sem número quando o atraso das configurações é 0.
 pub const DEFAULT_FLAG_DELAY: u32 = 3;
 
-pub const USAGE: &str = "\
-Uso: recorte [opções]
+/// O que `parse` devolve quando não há o que capturar: ajuda, versão ou um erro de uso.
+#[derive(Debug, PartialEq, Eq)]
+pub enum CliError {
+    Help,
+    Version,
+    BadDelay(String),
+    Unknown(String),
+}
 
-  (sem opções)        escolhe uma região e abre o editor
-  --fullscreen        captura toda a tela e copia/salva direto, sem selecionar
-  --delay [SEGUNDOS]  espera antes de capturar; sem número, usa o atraso das
-                      configurações (ou 3 s se ele for 0). --delay 0 captura na hora
+impl CliError {
+    /// Ajuda e versão saem com sucesso; o resto é falha.
+    pub fn is_info(&self) -> bool {
+        matches!(self, CliError::Help | CliError::Version)
+    }
 
-O atraso definido em Configurações > Geral vale para toda captura (0 = na hora).
-  --settings          abre a janela de configurações
-  -V, --version       mostra a versão
-  -h, --help          mostra esta ajuda
+    /// Texto para o terminal, no idioma atual.
+    pub fn render(&self) -> String {
+        match self {
+            CliError::Help => usage(),
+            CliError::Version => version(),
+            CliError::BadDelay(v) => {
+                format!("{}\n\n{}", tf("atraso inválido: {v}", &[("v", v)]), usage())
+            }
+            CliError::Unknown(o) => format!(
+                "{}\n\n{}",
+                tf("opção desconhecida: {opt}", &[("opt", o)]),
+                usage()
+            ),
+        }
+    }
+}
 
-As opções --fullscreen e --delay podem ser combinadas.";
+/// Texto de `--help`, no idioma atual.
+pub fn usage() -> String {
+    let opts: [(String, &str); 5] = [
+        (
+            "(sem opções)".to_string(),
+            t("escolhe uma região e abre o editor"),
+        ),
+        (
+            "--fullscreen".to_string(),
+            t("captura toda a tela e copia/salva direto, sem selecionar"),
+        ),
+        (
+            format!("--delay [{}]", t("SEGUNDOS")),
+            t("espera antes de capturar; sem número, usa o atraso das"),
+        ),
+        (
+            "--settings".to_string(),
+            t("abre a janela de configurações"),
+        ),
+        ("-V, --version".to_string(), t("mostra a versão")),
+    ];
+    let mut out = format!("{}\n\n", t("Uso: recorte [opções]"));
+    for (i, (opt, what)) in opts.iter().enumerate() {
+        out.push_str(&format!("  {opt:<20}{what}\n"));
+        if i == 2 {
+            out.push_str(&format!(
+                "  {:<20}{}\n",
+                "",
+                t("configurações (ou 3 s se ele for 0). --delay 0 captura na hora")
+            ));
+        }
+    }
+    out.push_str(&format!(
+        "  {:<20}{}\n",
+        "-h, --help",
+        t("mostra esta ajuda")
+    ));
+    out.push_str(&format!(
+        "\n{}\n{}",
+        t("O atraso definido em Configurações > Geral vale para toda captura (0 = na hora)."),
+        t("As opções --fullscreen e --delay podem ser combinadas.")
+    ));
+    out
+}
 
 /// Texto de `--version`.
 pub fn version() -> String {
     format!("recorte {}", env!("CARGO_PKG_VERSION"))
 }
 
-/// Mensagens de `--help` e `--version` chegam como "erro" do `parse`, mas não são falhas.
-pub fn is_info(msg: &str) -> bool {
-    msg.starts_with("Uso:") || msg.starts_with("recorte ")
-}
-
-pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Cli, String> {
+pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Cli, CliError> {
     let mut cli = Cli {
         mode: Mode::Capture,
+        file: None,
         fullscreen: false,
         delay: None,
     };
@@ -61,6 +127,18 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Cli, String> {
         match a.as_str() {
             "--settings" => cli.mode = Mode::Settings,
             "--post" => cli.mode = Mode::Post,
+            "--pin" | "--open-with" => {
+                cli.mode = if a == "--pin" {
+                    Mode::Pin
+                } else {
+                    Mode::OpenWith
+                };
+                cli.file = Some(
+                    it.next()
+                        .ok_or_else(|| CliError::Unknown(a.clone()))?
+                        .into(),
+                );
+            }
             "--fullscreen" | "--screen" => cli.fullscreen = true,
             "--delay" => {
                 // O número é opcional.
@@ -73,16 +151,14 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Cli, String> {
                 };
                 cli.delay = Some(n);
             }
-            "-h" | "--help" => return Err(USAGE.to_string()),
-            "-V" | "--version" => return Err(version()),
+            "-h" | "--help" => return Err(CliError::Help),
+            "-V" | "--version" => return Err(CliError::Version),
             other => {
                 if let Some(v) = other.strip_prefix("--delay=") {
-                    let n: u32 = v
-                        .parse()
-                        .map_err(|_| format!("atraso inválido: {v}\n\n{USAGE}"))?;
+                    let n: u32 = v.parse().map_err(|_| CliError::BadDelay(v.to_string()))?;
                     cli.delay = Some(Some(n));
                 } else {
-                    return Err(format!("opção desconhecida: {other}\n\n{USAGE}"));
+                    return Err(CliError::Unknown(other.to_string()));
                 }
             }
         }
@@ -108,7 +184,7 @@ pub fn resolve_delay(cli: &Cli, configured: u8) -> Option<u32> {
 mod tests {
     use super::*;
 
-    fn p(args: &[&str]) -> Result<Cli, String> {
+    fn p(args: &[&str]) -> Result<Cli, CliError> {
         parse(args.iter().map(|s| s.to_string()))
     }
 
@@ -119,6 +195,7 @@ mod tests {
             c,
             Cli {
                 mode: Mode::Capture,
+                file: None,
                 fullscreen: false,
                 delay: None
             }
@@ -131,6 +208,15 @@ mod tests {
         assert_eq!(p(&["--post"]).unwrap().mode, Mode::Post);
         assert!(p(&["--fullscreen"]).unwrap().fullscreen);
         assert!(p(&["--screen"]).unwrap().fullscreen);
+    }
+
+    #[test]
+    fn child_modes_take_a_file() {
+        let c = p(&["--pin", "/tmp/a.png"]).unwrap();
+        assert_eq!((c.mode, c.file), (Mode::Pin, Some("/tmp/a.png".into())));
+        let c = p(&["--open-with", "b.png"]).unwrap();
+        assert_eq!(c.mode, Mode::OpenWith);
+        assert!(p(&["--pin"]).is_err(), "sem arquivo é erro de uso");
     }
 
     #[test]
@@ -152,25 +238,45 @@ mod tests {
 
     #[test]
     fn errors_carry_the_usage() {
-        assert!(p(&["--banana"]).unwrap_err().contains("opção desconhecida"));
-        assert!(p(&["--delay=abc"]).unwrap_err().contains("atraso inválido"));
-        assert!(p(&["--help"]).unwrap_err().starts_with("Uso:"));
+        let e = p(&["--banana"]).unwrap_err();
+        assert_eq!(e, CliError::Unknown("--banana".into()));
+        assert!(e.render().contains("opção desconhecida: --banana"));
+        assert!(e.render().contains("Uso: recorte"));
+        let e = p(&["--delay=abc"]).unwrap_err();
+        assert!(e.render().contains("atraso inválido: abc"));
+        assert_eq!(p(&["--help"]).unwrap_err(), CliError::Help);
+    }
+
+    #[test]
+    fn help_is_translated() {
+        crate::i18n::set(crate::i18n::Language::EnUs);
+        let h = usage();
+        assert!(h.starts_with("Usage: recorte [options]"), "{h}");
+        assert!(h.contains("--delay [SECONDS]"));
+        assert!(h.contains("shows this help"));
+        let e = CliError::Unknown("--x".into()).render();
+        assert!(e.contains("unknown option: --x"), "{e}");
+        crate::i18n::set(crate::i18n::Language::EsEs);
+        assert!(usage().starts_with("Uso: recorte [opciones]"));
+        crate::i18n::set(crate::i18n::Language::PtBr);
+        assert!(usage().contains("mostra esta ajuda"));
     }
 
     #[test]
     fn version_flag_reports_the_crate_version() {
         for flag in ["--version", "-V"] {
-            let msg = p(&[flag]).unwrap_err();
-            assert_eq!(msg, format!("recorte {}", env!("CARGO_PKG_VERSION")));
-            assert!(is_info(&msg), "versão não é falha");
+            let e = p(&[flag]).unwrap_err();
+            assert_eq!(e.render(), format!("recorte {}", env!("CARGO_PKG_VERSION")));
+            assert!(e.is_info(), "versão não é falha");
         }
-        assert!(is_info(USAGE));
-        assert!(!is_info("opção desconhecida: --x"));
+        assert!(CliError::Help.is_info());
+        assert!(!CliError::Unknown("--x".into()).is_info());
     }
 
     fn cli(d: Option<Option<u32>>) -> Cli {
         Cli {
             mode: Mode::Capture,
+            file: None,
             fullscreen: false,
             delay: d,
         }

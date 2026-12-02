@@ -8,6 +8,7 @@ mod cli;
 mod clip;
 mod config;
 mod demo;
+mod external;
 mod feedback;
 mod files;
 mod i18n;
@@ -15,6 +16,7 @@ mod icons;
 mod instance;
 mod monitors;
 mod notify;
+mod pin;
 mod post;
 mod selection;
 mod settings;
@@ -45,15 +47,16 @@ fn main() -> eframe::Result<()> {
     mark("processo iniciou");
     let cli = match cli::parse(std::env::args().skip(1)) {
         Ok(c) => c,
-        Err(msg) => {
-            // --help também chega aqui: não é erro.
-            let ok = cli::is_info(&msg);
-            if ok {
+        Err(e) => {
+            // --help também chega aqui: não é erro. O idioma vem da configuração.
+            let _ = config::load();
+            let msg = e.render();
+            if e.is_info() {
                 println!("{msg}")
             } else {
                 eprintln!("recorte: {msg}")
             }
-            std::process::exit(if ok { 0 } else { 2 });
+            std::process::exit(if e.is_info() { 0 } else { 2 });
         }
     };
     match cli.mode {
@@ -62,6 +65,19 @@ fn main() -> eframe::Result<()> {
             return Ok(());
         }
         cli::Mode::Settings => return settings::run(),
+        cli::Mode::OpenWith => {
+            if let Some(f) = &cli.file {
+                external::open_with(f);
+            }
+            return Ok(());
+        }
+        cli::Mode::Pin => {
+            let _ = config::load();
+            return match &cli.file {
+                Some(f) => pin::run(f),
+                None => Ok(()),
+            };
+        }
         cli::Mode::Capture => {}
     }
     // Já capturando? Ignora o segundo atalho em vez de abrir outro Recorte por cima.
@@ -117,11 +133,13 @@ fn main() -> eframe::Result<()> {
             shot.height()
         );
     }
-    let pieces: Vec<(RgbaImage, Option<(f32, f32)>)> = crops
+    let pieces: Vec<(RgbaImage, Option<[f32; 4]>)> = crops
         .iter()
         .enumerate()
         .map(|(i, [x, y, w, h])| {
-            let logical = mons.get(i).map(|m| (m.w as f32, m.h as f32));
+            let logical = mons
+                .get(i)
+                .map(|m| [m.x as f32, m.y as f32, m.w as f32, m.h as f32]);
             (
                 image::imageops::crop_imm(&shot, *x, *y, *w, *h).to_image(),
                 logical,

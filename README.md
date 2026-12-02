@@ -7,6 +7,10 @@ Captura de tela leve para Linux, escrita em Rust, com editor de anotações no e
 setas, texto, marcadores numerados, marca-texto, pixelar e mais. É um executável único, não
 mantém nenhum processo em segundo plano e não exige bibliotecas de desenvolvimento do sistema.
 
+![Editor do Recorte com barra de ferramentas, painel da seta, marcadores numerados e elipse tracejada](docs/img/editor.png)
+
+_Editor sobre uma imagem de demonstração (`RECORTE_DEMO=1`)._
+
 ## Recursos
 
 - **Captura de região** com lupa de pixels (mostra a cor em hex) e suporte a vários monitores.

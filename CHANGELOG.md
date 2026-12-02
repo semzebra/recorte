@@ -5,6 +5,20 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Idiomas
+- A interface fala português (Brasil), inglês (EUA) e espanhol (Espanha). Escolha em **Configurações > Geral > Idioma**; "Automático" segue o idioma do sistema (e cai em inglês se não for pt ou es). Vale na hora.
+- Mensagens técnicas de erro e a ajuda de `recorte --help` continuam em português.
+
+### Aviso de captura
+- Clarão curto na seleção e som de obturador ao copiar ou salvar (a captura só "vale" nesse momento). Desligue em **Configurações > Geral > Flash e som ao confirmar**. No GNOME o efeito do próprio sistema ainda dispara ao abrir o Recorte, porque vem do portal de captura. O som usa `canberra-gtk-play`, `paplay` ou `pw-play`, o que existir; sem nenhum, fica em silêncio.
+
+### Correções
+- O nome da ferramenta no painel de opções do editor agora também é traduzido.
+- Só uma captura por vez: apertar o atalho com o Recorte aberto não abre outro por cima (`RECORTE_ALLOW_MULTIPLE=1` desliga).
+
+### Instalação
+- `./install.sh --update [RAMO]` baixa a versão mais recente do ramo, recompila e reinstala.
+
 ### Captura
 - Em sessões X11 (Linux Mint/Cinnamon, Ubuntu em Xorg) a tela é lida direto do servidor, sem o portal. Se falhar, volta ao portal. Em Wayland nada muda.
 

@@ -4,6 +4,7 @@
 //! Tabela das ferramentas (nome, ícone, tecla) e o que o painel de cada uma oferece.
 
 use crate::annot::Tool;
+use crate::i18n::n;
 use crate::icons::Icon;
 use eframe::egui::Key;
 
@@ -19,70 +20,70 @@ pub const TOOLS: [ToolInfo; 10] = [
     ToolInfo {
         tool: Tool::Select,
         icon: Icon::Select,
-        name: "Mover",
+        name: n("Mover"),
         key: Key::Num1,
-        key_label: "1 ou M",
+        key_label: n("1 ou M"),
     },
     ToolInfo {
         tool: Tool::Pen,
         icon: Icon::Pen,
-        name: "Lápis",
+        name: n("Lápis"),
         key: Key::Num2,
         key_label: "2",
     },
     ToolInfo {
         tool: Tool::Line,
         icon: Icon::Line,
-        name: "Linha",
+        name: n("Linha"),
         key: Key::Num3,
         key_label: "3",
     },
     ToolInfo {
         tool: Tool::Arrow,
         icon: Icon::Arrow,
-        name: "Seta",
+        name: n("Seta"),
         key: Key::Num4,
         key_label: "4",
     },
     ToolInfo {
         tool: Tool::Rect,
         icon: Icon::Rect,
-        name: "Retângulo",
+        name: n("Retângulo"),
         key: Key::Num5,
         key_label: "5",
     },
     ToolInfo {
         tool: Tool::Ellipse,
         icon: Icon::Ellipse,
-        name: "Círculo",
+        name: n("Círculo"),
         key: Key::Num6,
         key_label: "6",
     },
     ToolInfo {
         tool: Tool::Highlight,
         icon: Icon::Highlight,
-        name: "Marca-texto",
+        name: n("Marca-texto"),
         key: Key::Num7,
         key_label: "7",
     },
     ToolInfo {
         tool: Tool::Text,
         icon: Icon::Text,
-        name: "Texto",
+        name: n("Texto"),
         key: Key::Num8,
         key_label: "8",
     },
     ToolInfo {
         tool: Tool::Number,
         icon: Icon::Number,
-        name: "Número",
+        name: n("Número"),
         key: Key::Num9,
         key_label: "9",
     },
     ToolInfo {
         tool: Tool::Pixelate,
         icon: Icon::Pixelate,
-        name: "Pixelar",
+        name: n("Pixelar"),
         key: Key::Num0,
         key_label: "0",
     },
@@ -106,7 +107,7 @@ pub struct Opts {
 pub fn options(t: Tool) -> Option<Opts> {
     let base = Opts {
         color: true,
-        size: Some("Espessura"),
+        size: Some(n("Espessura")),
         dash: false,
         shadow: true,
         label: false,
@@ -121,12 +122,12 @@ pub fn options(t: Tool) -> Option<Opts> {
             ..base
         }),
         Tool::Text => Some(Opts {
-            size: Some("Tamanho"),
+            size: Some(n("Tamanho")),
             label: true,
             ..base
         }),
         Tool::Number => Some(Opts {
-            size: Some("Tamanho"),
+            size: Some(n("Tamanho")),
             ..base
         }),
     }

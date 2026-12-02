@@ -3,15 +3,16 @@
 
 //! Notificações: aviso depois de capturar (com miniatura e botões) e contagem do atraso.
 
+use crate::i18n::{t, tf};
 use crate::post::Plan;
 
 /// Título da notificação conforme o que foi feito.
 pub fn summary(plan: &Plan) -> &'static str {
     match (plan.copy, plan.saved.is_some()) {
-        (true, true) => "Captura copiada e salva",
-        (true, false) => "Captura copiada",
-        (false, true) => "Captura salva",
-        (false, false) => "Captura pronta",
+        (true, true) => t("Captura copiada e salva"),
+        (true, false) => t("Captura copiada"),
+        (false, true) => t("Captura salva"),
+        (false, false) => t("Captura pronta"),
     }
 }
 
@@ -27,9 +28,9 @@ pub fn body(plan: &Plan, w: u32, h: u32) -> String {
 /// Botões (identificador, rótulo). "default" é o clique na própria notificação.
 pub fn actions(plan: &Plan) -> Vec<(&'static str, &'static str)> {
     if plan.saved.is_some() {
-        vec![("default", "Abrir"), ("open-folder", "Abrir pasta")]
+        vec![("default", t("Abrir")), ("open-folder", t("Abrir pasta"))]
     } else {
-        vec![("save", "Salvar")]
+        vec![("save", t("Salvar"))]
     }
 }
 
@@ -111,8 +112,11 @@ mod linux {
         let margin = Duration::from_millis(700);
         let visible = total.saturating_sub(margin);
         let handle = base()
-            .summary(&format!("Capturando em {secs} s"))
-            .body("Prepare a tela. Este aviso some antes do print.")
+            .summary(&tf(
+                "Capturando em {secs} s",
+                &[("secs", &secs.to_string())],
+            ))
+            .body(t("Prepare a tela. Este aviso some antes do print."))
             .timeout(Timeout::Milliseconds(visible.as_millis() as u32))
             .show()
             .ok();
@@ -160,12 +164,12 @@ mod linux {
                     }
                     "save" => match crate::files::save(img, &plan.files) {
                         Ok(p) => simple(
-                            "Captura salva",
+                            t("Captura salva"),
                             &p.file_name()
                                 .map(|f| f.to_string_lossy().into_owned())
                                 .unwrap_or_default(),
                         ),
-                        Err(e) => simple("Não foi possível salvar", &e),
+                        Err(e) => simple(t("Não foi possível salvar"), &e),
                     },
                     _ => {}
                 }

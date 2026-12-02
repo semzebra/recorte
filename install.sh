@@ -4,6 +4,8 @@
 #   ./install.sh                    compila e instala binário, ícone e entrada de menu
 #   ./install.sh --shortcut         idem, e liga a tecla Print ao Recorte (GNOME)
 #   ./install.sh --remove-shortcut  devolve a tecla Print ao GNOME
+#   ./install.sh --update [RAMO]    baixa a versão mais recente do RAMO (padrão: o ramo atual)
+#                                   do GitHub, recompila e reinstala (para quem testa as novidades)
 #   ./install.sh --uninstall        remove tudo (inclusive o atalho)
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -106,7 +108,22 @@ remove_shortcut() {
   echo "Atalhos removidos: as teclas de captura voltaram para o GNOME"
 }
 
+update_from_git() {
+  local branch="${1:-$(git rev-parse --abbrev-ref HEAD)}"
+  command -v git >/dev/null || { echo "git não encontrado"; exit 1; }
+  if [ -n "$(git status --porcelain)" ]; then
+    echo "Há alterações locais não commitadas: guarde-as (git stash) ou faça commit antes de atualizar."
+    exit 1
+  fi
+  git fetch origin "$branch"
+  git checkout "$branch"
+  git merge --ff-only "origin/$branch"
+  echo "Versão: $(git log -1 --format='%h %s')"
+  install_files
+}
+
 case "${1:-}" in
+  --update)          update_from_git "${2:-}" ;;
   "")                install_files ;;
   --shortcut)        install_files; set_shortcut ;;
   --remove-shortcut) remove_shortcut ;;

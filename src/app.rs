@@ -3,6 +3,7 @@
 
 use crate::annot::{self, Annot, Dash, P, Shape, Tool};
 use crate::config::{self, Config, ToolCfg};
+use crate::i18n::t;
 use crate::icons::Icon;
 use crate::post;
 use crate::selection::{self, Handle, Sel};
@@ -165,7 +166,12 @@ pub struct App {
     toolbar_size: egui::Vec2,
     popover_size: egui::Vec2,
     message: Option<String>,
+    /// Instante em que a captura foi confirmada: o clarão roda até fechar.
+    closing: Option<std::time::Instant>,
 }
+
+/// Camada do clarão (id estável, criado uma vez).
+static FLASH_LAYER: std::sync::OnceLock<egui::Id> = std::sync::OnceLock::new();
 
 fn color_image(img: &RgbaImage) -> egui::ColorImage {
     egui::ColorImage::from_rgba_unmultiplied(
@@ -228,6 +234,7 @@ impl App {
             toolbar_size: egui::vec2(640.0, 52.0),
             popover_size: egui::vec2(300.0, 200.0),
             message: None,
+            closing: None,
         }
     }
 
@@ -521,7 +528,12 @@ impl App {
                 if let Some(p) = saved {
                     println!("{}", p.display());
                 }
-                Self::close_all(ctx);
+                if self.cfg.after.feedback {
+                    self.closing = Some(std::time::Instant::now());
+                    ctx.request_repaint();
+                } else {
+                    Self::close_all(ctx);
+                }
             }
             Err(e) => self.message = Some(e),
         }
@@ -537,7 +549,7 @@ impl App {
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
         // Digitando texto: as teclas pertencem ao campo (Esc e Enter tratados no editor).
-        if self.editing.is_some() {
+        if self.editing.is_some() || self.closing.is_some() {
             return;
         }
         let (esc, enter, copy, save, undo, redo, delete, key) = ctx.input(|i| {
@@ -603,7 +615,7 @@ impl App {
                 let edit = egui::TextEdit::singleline(&mut ed.text)
                     .font(egui::FontId::new(px / scale, theme::bold()))
                     .text_color(style.color)
-                    .hint_text("Digite…")
+                    .hint_text(t("Digite…"))
                     .desired_width(240.0);
                 let r = ui.add(edit);
                 if !ed.focused {
@@ -643,7 +655,26 @@ impl App {
                 self.popover(ctx, screen, sel_screen, tb);
             }
             self.text_editor(ctx, screen, scale);
+            self.flash(ui, ctx, sel_screen);
         }
+    }
+
+    /// Clarão curto sobre a seleção depois de copiar ou salvar; fecha o editor ao terminar.
+    fn flash(&mut self, ui: &egui::Ui, ctx: &egui::Context, sel_screen: Rect) {
+        let Some(start) = self.closing else { return };
+        let ms = start.elapsed().as_millis() as u64;
+        if ms >= crate::feedback::FLASH_MS {
+            Self::close_all(ctx);
+            return;
+        }
+        let a = (crate::feedback::flash_alpha(ms) * 255.0) as u8;
+        ui.ctx()
+            .layer_painter(egui::LayerId::new(
+                egui::Order::Foreground,
+                *FLASH_LAYER.get_or_init(|| egui::Id::unique("flash")),
+            ))
+            .rect_filled(sel_screen, 0.0, Color32::from_white_alpha(a));
+        ctx.request_repaint();
     }
 
     /// Desenha o monitor `m` e trata o mouse. Se for o monitor ativo, devolve (tela, seleção, escala).

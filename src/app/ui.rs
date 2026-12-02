@@ -4,6 +4,7 @@
 //! Peças de interface do overlay: barra de ferramentas, popover, etiquetas, legenda e lupa.
 
 use super::*;
+use crate::i18n::t;
 use eframe::egui::{Align2, FontFamily, FontId, RichText, Sense, vec2};
 
 fn font(size: f32) -> FontId {
@@ -106,7 +107,7 @@ fn copy_button(ui: &mut egui::Ui) -> egui::Response {
     ui.painter().text(
         Pos2::new(rect.left() + 38.0, rect.center().y),
         Align2::LEFT_CENTER,
-        "Copiar",
+        t("Copiar"),
         bold(14.0),
         Color32::WHITE,
     );
@@ -117,7 +118,7 @@ fn copy_button(ui: &mut egui::Ui) -> egui::Response {
         font(13.0),
         Color32::from_white_alpha(170),
     );
-    resp.on_hover_text("Copiar e sair  (Enter ou Ctrl+C)")
+    resp.on_hover_text(t("Copiar e sair  (Enter ou Ctrl+C)"))
         .on_hover_cursor(CursorIcon::PointingHand)
 }
 
@@ -196,11 +197,13 @@ impl App {
                 panel_frame().show(ui, |ui| {
                     ui.horizontal(|ui| {
                         ui.spacing_mut().item_spacing = vec2(2.0, 0.0);
-                        for (i, t) in TOOLS.iter().enumerate() {
-                            let tip = format!("{}  ({})", t.name, t.key_label);
-                            if icon_button(ui, t.icon, self.tool == t.tool, true, &tip).clicked() {
+                        for (i, info) in TOOLS.iter().enumerate() {
+                            let tip = format!("{}  ({})", t(info.name), t(info.key_label));
+                            if icon_button(ui, info.icon, self.tool == info.tool, true, &tip)
+                                .clicked()
+                            {
                                 self.commit_text();
-                                self.tool = t.tool;
+                                self.tool = info.tool;
                             }
                             if i == 0 {
                                 separator(ui);
@@ -209,7 +212,7 @@ impl App {
                         separator(ui);
                         if show_swatch {
                             if color_swatch(ui, swatch_color, self.popover_open)
-                                .on_hover_text("Cor e estilo")
+                                .on_hover_text(t("Cor e estilo"))
                                 .clicked()
                             {
                                 self.popover_open = !self.popover_open;
@@ -217,19 +220,25 @@ impl App {
                             separator(ui);
                         }
                         do_undo =
-                            icon_button(ui, Icon::Undo, false, can_undo, "Desfazer  (Ctrl+Z)")
+                            icon_button(ui, Icon::Undo, false, can_undo, t("Desfazer  (Ctrl+Z)"))
                                 .clicked()
                                 && can_undo;
-                        do_redo =
-                            icon_button(ui, Icon::Redo, false, can_redo, "Refazer  (Ctrl+Shift+Z)")
-                                .clicked()
-                                && can_redo;
+                        do_redo = icon_button(
+                            ui,
+                            Icon::Redo,
+                            false,
+                            can_redo,
+                            t("Refazer  (Ctrl+Shift+Z)"),
+                        )
+                        .clicked()
+                            && can_redo;
                         separator(ui);
                         do_save =
-                            icon_button(ui, Icon::Save, false, true, "Salvar arquivo  (Ctrl+S)")
+                            icon_button(ui, Icon::Save, false, true, t("Salvar arquivo  (Ctrl+S)"))
                                 .clicked();
                         do_settings =
-                            icon_button(ui, Icon::Settings, false, true, "Configurações").clicked();
+                            icon_button(ui, Icon::Settings, false, true, t("Configurações"))
+                                .clicked();
                         ui.add_space(4.0);
                         do_copy = copy_button(ui).clicked();
                     });
@@ -264,11 +273,14 @@ impl App {
             return;
         };
         let tool = self.tool;
-        let name = TOOLS.iter().find(|t| t.tool == tool).map_or("", |t| t.name);
+        let name = TOOLS
+            .iter()
+            .find(|i| i.tool == tool)
+            .map_or("", |i| t(i.name));
         let key = TOOLS
             .iter()
-            .find(|t| t.tool == tool)
-            .map_or("", |t| t.key_label);
+            .find(|i| i.tool == tool)
+            .map_or("", |i| t(i.key_label));
         let sz = self.popover_size;
         // Abaixo da barra, se couber; senão acima dela. Nunca por cima da barra.
         let toolbar_above = toolbar.center().y < sel.center().y;
@@ -358,7 +370,7 @@ impl App {
                             });
                             ui.horizontal(|ui| {
                                 ui.color_edit_button_srgba(&mut st.color)
-                                    .on_hover_text("Cor personalizada");
+                                    .on_hover_text(t("Cor personalizada"));
                                 ui.label(
                                     RichText::new(format!(
                                         "#{:02X}{:02X}{:02X}",
@@ -375,7 +387,7 @@ impl App {
 
                         if let Some(label) = o.size {
                             ui.horizontal(|ui| {
-                                row_label(ui, label);
+                                row_label(ui, t(label));
                                 ui.add(
                                     egui::Slider::new(&mut st.width, 1.0..=24.0).show_value(false),
                                 );
@@ -394,32 +406,32 @@ impl App {
 
                         if o.dash {
                             ui.horizontal(|ui| {
-                                row_label(ui, "Estilo");
+                                row_label(ui, t("Estilo"));
                                 segmented(
                                     ui,
                                     &mut st.dash,
                                     &[
-                                        (Dash::Solid, "Sólida"),
-                                        (Dash::Dashed, "Tracejada"),
-                                        (Dash::Dotted, "Pontilhada"),
+                                        (Dash::Solid, t("Sólida")),
+                                        (Dash::Dashed, t("Tracejada")),
+                                        (Dash::Dotted, t("Pontilhada")),
                                     ],
                                 );
                             });
                         }
                         if o.label {
                             ui.horizontal(|ui| {
-                                row_label(ui, "Estilo");
+                                row_label(ui, t("Estilo"));
                                 segmented(
                                     ui,
                                     &mut st.filled,
-                                    &[(false, "Texto"), (true, "Etiqueta")],
+                                    &[(false, t("Texto")), (true, t("Etiqueta"))],
                                 );
                             });
                         }
                         if o.shadow {
                             ui.horizontal(|ui| {
-                                row_label(ui, "Efeito");
-                                ui.checkbox(&mut st.shadow, "Sombra");
+                                row_label(ui, t("Efeito"));
+                                ui.checkbox(&mut st.shadow, t("Sombra"));
                             });
                         }
                     });
@@ -457,11 +469,11 @@ impl App {
     /// Legenda de teclas no canto inferior direito.
     pub(super) fn legend(&self, painter: &egui::Painter, screen: Rect) {
         let items = [
-            ("Enter", "copiar"),
-            ("Ctrl S", "salvar"),
-            ("Espaço", "mover seleção"),
-            ("Shift", "manter proporção"),
-            ("Esc", "cancelar"),
+            ("Enter", t("copiar")),
+            ("Ctrl S", t("salvar")),
+            (t("Espaço"), t("mover seleção")),
+            ("Shift", t("manter proporção")),
+            ("Esc", t("cancelar")),
         ];
         let label_font = font(13.0);
         let measure = |key: &str, label: &str| {
@@ -498,7 +510,7 @@ impl App {
 
     /// Instrução inicial, antes de haver seleção.
     pub(super) fn hint(&self, painter: &egui::Painter, screen: Rect) {
-        let text = "Arraste para selecionar a região   ·   Esc cancela";
+        let text = t("Arraste para selecionar a região   ·   Esc cancela");
         let g = painter.layout_no_wrap(text.into(), font(15.0), Color32::from_gray(235));
         let rect = Rect::from_center_size(
             Pos2::new(screen.center().x, screen.top() + 56.0),

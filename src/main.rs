@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Valdecir Junior
+
+mod annot;
+mod app;
+mod capture;
+mod cli;
+mod clip;
+mod config;
+mod demo;
+mod files;
+mod icons;
+mod monitors;
+mod notify;
+mod post;
+mod selection;
+mod settings;
+mod shortcut;
+mod text;
+mod theme;
+mod tools;
+mod widgets;
+
+use app::{App, window_builder};
+use eframe::egui;
+use image::RgbaImage;
+
+/// Medição de tempo por fase, ligada por `RECORTE_DEBUG=1` (imprime no stderr).
+pub(crate) fn mark(label: &str) {
+    use std::sync::OnceLock;
+    use std::time::Instant;
+    static START: OnceLock<Instant> = OnceLock::new();
+    static ON: OnceLock<bool> = OnceLock::new();
+    let start = START.get_or_init(Instant::now);
+    if *ON.get_or_init(|| std::env::var_os("RECORTE_DEBUG").is_some()) {
+        eprintln!("[{:>5} ms] {label}", start.elapsed().as_millis());
+    }
+}
+
+fn main() -> eframe::Result<()> {
+    mark("processo iniciou");
+    let cli = match cli::parse(std::env::args().skip(1)) {
+        Ok(c) => c,
+        Err(msg) => {
+            // --help também chega aqui: não é erro.
+            let ok = cli::is_info(&msg);
+            if ok {
+                println!("{msg}")
+            } else {
+                eprintln!("recorte: {msg}")
+            }
+            std::process::exit(if ok { 0 } else { 2 });
+        }
+    };
+    match cli.mode {
+        cli::Mode::Post => {
+            post::child_main();
+            return Ok(());
+        }
+        cli::Mode::Settings => return settings::run(),
+        cli::Mode::Capture => {}
+    }
+    let cfg = config::load();
+    mark("configuração lida");
+
+    let demo = std::env::var_os("RECORTE_DEMO").is_some();
+    if !demo {
+        if let Some(secs) = cli::resolve_delay(&cli, cfg.capture.delay) {
+            if cfg.after.notify {
+                notify::countdown(secs);
+            } else {
+                std::thread::sleep(std::time::Duration::from_secs(secs as u64));
+            }
+            mark("atraso concluído");
+        }
+    }
+    let shot = if demo {
+        None
+    } else {
+        match capture::capture() {
+            Ok(img) => Some(img),
+            Err(e) => {
+                eprintln!("recorte: {e}");
+                std::process::exit(1);
+            }
+        }
+    };
+
+    mark("captura pronta (portal + decodificação)");
+    if cli.fullscreen {
+        if let Some(img) = &shot {
+            return run_fullscreen(img, &cfg);
+        }
+    }
+    let mons = monitors::list();
+    mark("layout dos monitores");
+    let shot = shot.unwrap_or_else(|| {
+        let w = mons.iter().map(|m| m.x + m.w).max().unwrap_or(1920)
+            - mons.iter().map(|m| m.x).min().unwrap_or(0);
+        let h = mons.iter().map(|m| m.y + m.h).max().unwrap_or(1080)
+            - mons.iter().map(|m| m.y).min().unwrap_or(0);
+        demo::image(w as u32, h as u32)
+    });
+    let crops = monitors::crops(&mons, shot.width(), shot.height());
+    if std::env::var_os("RECORTE_DEBUG").is_some() {
+        eprintln!(
+            "imagem {}x{}\nmonitores {mons:?}\nrecortes {crops:?}",
+            shot.width(),
+            shot.height()
+        );
+    }
+    let pieces: Vec<(RgbaImage, Option<(f32, f32)>)> = crops
+        .iter()
+        .enumerate()
+        .map(|(i, [x, y, w, h])| {
+            let logical = mons.get(i).map(|m| (m.w as f32, m.h as f32));
+            (
+                image::imageops::crop_imm(&shot, *x, *y, *w, *h).to_image(),
+                logical,
+            )
+        })
+        .collect();
+    drop(shot);
+    mark("recortes por monitor");
+
+    let options = eframe::NativeOptions {
+        viewport: window_builder(0),
+        ..Default::default()
+    };
+    eframe::run_native(
+        "recorte",
+        options,
+        Box::new(move |cc| {
+            mark("janela e contexto GL criados");
+            let mut app = App::new(&cc.egui_ctx, pieces, cfg);
+            mark("app criado (fontes, tema, texturas)");
+            if demo {
+                app.load_demo();
+            }
+            Ok(Box::new(Overlay {
+                app,
+                first_frame: true,
+            }))
+        }),
+    )
+}
+
+/// Tela inteira: captura toda a área de trabalho e age direto, sem seleção nem editor.
+fn run_fullscreen(img: &RgbaImage, cfg: &config::Config) -> eframe::Result<()> {
+    match post::finish(img, cfg, post::Action::Primary) {
+        Ok(Some(path)) => println!("{}", path.display()),
+        Ok(None) => {}
+        Err(e) => {
+            eprintln!("recorte: {e}");
+            notify::simple("Não foi possível concluir a captura", &e);
+            std::process::exit(1);
+        }
+    }
+    mark("tela inteira concluída");
+    Ok(())
+}
+
+/// Liga o `App` ao eframe: uma janela por monitor, a primeira é a raiz.
+struct Overlay {
+    app: App,
+    first_frame: bool,
+}
+
+impl eframe::App for Overlay {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        if std::mem::take(&mut self.first_frame) {
+            mark("primeiro quadro desenhado");
+        }
+        self.app.draw_window(ui, 0);
+        for win in 1..self.app.screen_count() {
+            let id = egui::ViewportId::from_hash_of(("monitor", win));
+            ctx.show_viewport_immediate(id, window_builder(win), |ui, _class| {
+                self.app.draw_window(ui, win);
+            });
+        }
+    }
+}

@@ -1,0 +1,32 @@
+[Desktop Entry]
+Type=Application
+Name=Recorte
+GenericName=Captura de tela
+Comment=Captura de tela leve com anotações
+Comment[en]=Lightweight screenshot tool with annotations
+Exec=recorte
+Icon=recorte
+Terminal=false
+Categories=Graphics;
+Keywords=screenshot;print;captura;tela;recorte;anotar;flameshot;
+StartupNotify=false
+StartupWMClass=recorte
+Actions=Screen;Delay;Settings;
+
+[Desktop Action Screen]
+Name=Capturar a tela inteira
+Name[en]=Capture the whole screen
+Exec=recorte --fullscreen
+Icon=recorte
+
+[Desktop Action Delay]
+Name=Capturar com atraso
+Name[en]=Capture with a delay
+Exec=recorte --delay
+Icon=recorte
+
+[Desktop Action Settings]
+Name=Configurações
+Name[en]=Settings
+Exec=recorte --settings
+Icon=recorte

@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Valdecir Junior
+
+//! Tabela das ferramentas (nome, ícone, tecla) e o que o painel de cada uma oferece.
+
+use crate::annot::Tool;
+use crate::icons::Icon;
+use eframe::egui::Key;
+
+pub struct ToolInfo {
+    pub tool: Tool,
+    pub icon: Icon,
+    pub name: &'static str,
+    pub key: Key,
+    pub key_label: &'static str,
+}
+
+pub const TOOLS: [ToolInfo; 10] = [
+    ToolInfo {
+        tool: Tool::Select,
+        icon: Icon::Select,
+        name: "Mover",
+        key: Key::Num1,
+        key_label: "1 ou M",
+    },
+    ToolInfo {
+        tool: Tool::Pen,
+        icon: Icon::Pen,
+        name: "Lápis",
+        key: Key::Num2,
+        key_label: "2",
+    },
+    ToolInfo {
+        tool: Tool::Line,
+        icon: Icon::Line,
+        name: "Linha",
+        key: Key::Num3,
+        key_label: "3",
+    },
+    ToolInfo {
+        tool: Tool::Arrow,
+        icon: Icon::Arrow,
+        name: "Seta",
+        key: Key::Num4,
+        key_label: "4",
+    },
+    ToolInfo {
+        tool: Tool::Rect,
+        icon: Icon::Rect,
+        name: "Retângulo",
+        key: Key::Num5,
+        key_label: "5",
+    },
+    ToolInfo {
+        tool: Tool::Ellipse,
+        icon: Icon::Ellipse,
+        name: "Círculo",
+        key: Key::Num6,
+        key_label: "6",
+    },
+    ToolInfo {
+        tool: Tool::Highlight,
+        icon: Icon::Highlight,
+        name: "Marca-texto",
+        key: Key::Num7,
+        key_label: "7",
+    },
+    ToolInfo {
+        tool: Tool::Text,
+        icon: Icon::Text,
+        name: "Texto",
+        key: Key::Num8,
+        key_label: "8",
+    },
+    ToolInfo {
+        tool: Tool::Number,
+        icon: Icon::Number,
+        name: "Número",
+        key: Key::Num9,
+        key_label: "9",
+    },
+    ToolInfo {
+        tool: Tool::Pixelate,
+        icon: Icon::Pixelate,
+        name: "Pixelar",
+        key: Key::Num0,
+        key_label: "0",
+    },
+];
+
+pub fn info(t: Tool) -> &'static ToolInfo {
+    TOOLS.iter().find(|i| i.tool == t).unwrap_or(&TOOLS[0])
+}
+
+/// O que o painel de uma ferramenta oferece.
+#[derive(Clone, Copy)]
+pub struct Opts {
+    pub color: bool,
+    /// Rótulo do controle de tamanho, se houver.
+    pub size: Option<&'static str>,
+    pub dash: bool,
+    pub shadow: bool,
+    pub label: bool,
+}
+
+pub fn options(t: Tool) -> Option<Opts> {
+    let base = Opts {
+        color: true,
+        size: Some("Espessura"),
+        dash: false,
+        shadow: true,
+        label: false,
+    };
+    match t {
+        Tool::Select | Tool::Pixelate => None,
+        Tool::Pen => Some(base),
+        Tool::Line | Tool::Arrow | Tool::Rect | Tool::Ellipse => Some(Opts { dash: true, ..base }),
+        Tool::Highlight => Some(Opts {
+            size: None,
+            shadow: false,
+            ..base
+        }),
+        Tool::Text => Some(Opts {
+            size: Some("Tamanho"),
+            label: true,
+            ..base
+        }),
+        Tool::Number => Some(Opts {
+            size: Some("Tamanho"),
+            ..base
+        }),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::{STYLED_TOOLS, tool_key};
+
+    #[test]
+    fn every_tool_is_listed_once() {
+        for (i, a) in TOOLS.iter().enumerate() {
+            assert!(
+                TOOLS
+                    .iter()
+                    .skip(i + 1)
+                    .all(|b| b.tool != a.tool && b.key != a.key),
+                "{}",
+                a.name
+            );
+        }
+    }
+
+    #[test]
+    fn styled_tools_are_exactly_the_ones_with_options() {
+        for t in TOOLS.iter().map(|i| i.tool) {
+            assert_eq!(options(t).is_some(), STYLED_TOOLS.contains(&t), "{t:?}");
+            assert_eq!(tool_key(t).is_some(), STYLED_TOOLS.contains(&t), "{t:?}");
+        }
+    }
+}

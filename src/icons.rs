@@ -1,0 +1,198 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Valdecir Junior
+
+//! Ícones desenhados direto no painter (traço fino, grade 24×24).
+//! Sem fontes nem SVG: ficam nítidos em qualquer escala e herdam a cor do tema.
+
+use eframe::egui::{Color32, Painter, Pos2, Rect, Shape, Stroke, StrokeKind};
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Icon {
+    Select,
+    Pen,
+    Line,
+    Arrow,
+    Rect,
+    Ellipse,
+    Highlight,
+    Text,
+    Number,
+    Pixelate,
+    Undo,
+    Redo,
+    Save,
+    Copy,
+    Settings,
+    Sliders,
+    Keyboard,
+    Contrast,
+    Folder,
+    Code,
+}
+
+pub fn paint(p: &Painter, icon: Icon, rect: Rect, color: Color32) {
+    let k = rect.width() / 24.0;
+    let pt = |x: f32, y: f32| Pos2::new(rect.left() + x * k, rect.top() + y * k);
+    let stroke = Stroke::new(1.7 * k.max(0.8), color);
+    let line = |pts: &[(f32, f32)]| {
+        p.add(Shape::line(
+            pts.iter().map(|(x, y)| pt(*x, *y)).collect(),
+            stroke,
+        ));
+    };
+    let closed = |pts: &[(f32, f32)]| {
+        p.add(Shape::closed_line(
+            pts.iter().map(|(x, y)| pt(*x, *y)).collect(),
+            stroke,
+        ));
+    };
+    let boxed = |l: f32, t: f32, r: f32, b: f32, rad: f32| {
+        p.rect_stroke(
+            Rect::from_min_max(pt(l, t), pt(r, b)),
+            rad * k,
+            stroke,
+            StrokeKind::Middle,
+        );
+    };
+
+    match icon {
+        Icon::Select => {
+            line(&[(12.0, 3.0), (12.0, 21.0)]);
+            line(&[(3.0, 12.0), (21.0, 12.0)]);
+            line(&[(9.0, 6.0), (12.0, 3.0), (15.0, 6.0)]);
+            line(&[(9.0, 18.0), (12.0, 21.0), (15.0, 18.0)]);
+            line(&[(6.0, 9.0), (3.0, 12.0), (6.0, 15.0)]);
+            line(&[(18.0, 9.0), (21.0, 12.0), (18.0, 15.0)]);
+        }
+        Icon::Pen => {
+            closed(&[
+                (4.0, 20.0),
+                (5.0, 15.0),
+                (16.0, 4.0),
+                (20.0, 8.0),
+                (9.0, 19.0),
+            ]);
+            line(&[(13.0, 7.0), (17.0, 11.0)]);
+        }
+        Icon::Line => line(&[(5.0, 19.0), (19.0, 5.0)]),
+        Icon::Arrow => {
+            line(&[(5.0, 19.0), (19.0, 5.0)]);
+            line(&[(9.0, 5.0), (19.0, 5.0), (19.0, 15.0)]);
+        }
+        Icon::Rect => boxed(4.0, 5.0, 20.0, 19.0, 2.5),
+        Icon::Ellipse => {
+            p.circle_stroke(pt(12.0, 12.0), 8.0 * k, stroke);
+        }
+        Icon::Highlight => {
+            closed(&[(7.0, 15.0), (15.0, 7.0), (19.0, 11.0), (11.0, 19.0)]);
+            line(&[(7.0, 15.0), (6.0, 19.0), (11.0, 19.0)]);
+            line(&[(13.0, 21.5), (21.0, 21.5)]);
+        }
+        Icon::Text => {
+            line(&[(5.0, 6.0), (19.0, 6.0)]);
+            line(&[(12.0, 6.0), (12.0, 19.0)]);
+            line(&[(9.0, 19.0), (15.0, 19.0)]);
+        }
+        Icon::Number => {
+            p.circle_stroke(pt(12.0, 12.0), 9.0 * k, stroke);
+            line(&[(9.8, 9.8), (12.6, 8.2), (12.6, 16.0)]);
+        }
+        Icon::Pixelate => {
+            for i in 0..3 {
+                for j in 0..3 {
+                    let (x, y) = (4.0 + i as f32 * 6.0, 4.0 + j as f32 * 6.0);
+                    let r = Rect::from_min_max(pt(x, y), pt(x + 4.0, y + 4.0));
+                    if (i + j) % 2 == 0 {
+                        p.rect_filled(r, 0.8 * k, color);
+                    } else {
+                        p.rect_stroke(
+                            r,
+                            0.8 * k,
+                            Stroke::new(1.2 * k.max(0.8), color),
+                            StrokeKind::Inside,
+                        );
+                    }
+                }
+            }
+        }
+        Icon::Undo | Icon::Redo => {
+            let m = |x: f32| if icon == Icon::Redo { 24.0 - x } else { x };
+            line(&[(m(9.0), 3.5), (m(5.0), 8.0), (m(9.0), 12.5)]);
+            line(&[
+                (m(5.0), 8.0),
+                (m(14.0), 8.0),
+                (m(18.2), 9.8),
+                (m(20.0), 14.0),
+                (m(18.2), 18.2),
+                (m(14.0), 20.0),
+                (m(8.0), 20.0),
+            ]);
+        }
+        Icon::Save => {
+            line(&[(12.0, 4.0), (12.0, 15.0)]);
+            line(&[(7.0, 10.0), (12.0, 15.0), (17.0, 10.0)]);
+            line(&[(4.0, 15.0), (4.0, 20.0), (20.0, 20.0), (20.0, 15.0)]);
+        }
+        Icon::Settings => {
+            p.circle_stroke(pt(12.0, 12.0), 3.2 * k, stroke);
+            p.circle_stroke(pt(12.0, 12.0), 7.2 * k, stroke);
+            for i in 0..8 {
+                let a = i as f32 * std::f32::consts::FRAC_PI_4;
+                let (c, s) = (a.cos(), a.sin());
+                line(&[
+                    (12.0 + 7.2 * c, 12.0 + 7.2 * s),
+                    (12.0 + 10.2 * c, 12.0 + 10.2 * s),
+                ]);
+            }
+        }
+        Icon::Sliders => {
+            for (y, x) in [(6.0, 9.0), (12.0, 15.0), (18.0, 8.0)] {
+                line(&[(4.0, y), (20.0, y)]);
+                p.circle_filled(pt(x, y), 2.6 * k, color);
+            }
+        }
+        Icon::Keyboard => {
+            boxed(2.5, 6.0, 21.5, 18.0, 2.5);
+            for x in [6.5, 10.5, 14.5, 18.0] {
+                p.circle_filled(pt(x, 10.0), 0.9 * k, color);
+            }
+            line(&[(8.0, 14.5), (16.0, 14.5)]);
+        }
+        Icon::Contrast => {
+            p.circle_stroke(pt(12.0, 12.0), 9.0 * k, stroke);
+            let half: Vec<Pos2> = (0..=16)
+                .map(|i| {
+                    let a = -std::f32::consts::FRAC_PI_2 + i as f32 / 16.0 * std::f32::consts::PI;
+                    pt(12.0 + 9.0 * a.cos(), 12.0 + 9.0 * a.sin())
+                })
+                .collect();
+            p.add(Shape::convex_polygon(half, color, Stroke::NONE));
+        }
+        Icon::Folder => closed(&[
+            (3.0, 6.0),
+            (9.0, 6.0),
+            (11.0, 9.0),
+            (21.0, 9.0),
+            (21.0, 19.0),
+            (3.0, 19.0),
+        ]),
+        Icon::Code => {
+            line(&[(9.0, 7.0), (4.0, 12.0), (9.0, 17.0)]);
+            line(&[(15.0, 7.0), (20.0, 12.0), (15.0, 17.0)]);
+            line(&[(13.0, 5.0), (11.0, 19.0)]);
+        }
+        Icon::Copy => {
+            boxed(9.0, 9.0, 21.0, 21.0, 2.5);
+            line(&[
+                (9.0, 15.0),
+                (5.0, 15.0),
+                (3.0, 13.0),
+                (3.0, 5.0),
+                (5.0, 3.0),
+                (13.0, 3.0),
+                (15.0, 5.0),
+                (15.0, 9.0),
+            ]);
+        }
+    }
+}

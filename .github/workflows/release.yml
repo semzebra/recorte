@@ -1,0 +1,41 @@
+name: Release
+
+# Publica o .deb numa release quando uma tag de versão (ex.: v0.1.0) é enviada.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  deb:
+    name: Construir e publicar o .deb
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb
+
+      - name: Conferir que a tag bate com a versão do Cargo.toml
+        run: |
+          version="$(cargo pkgid | sed 's/.*[#@]//')"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "A tag $GITHUB_REF_NAME não corresponde à versão $version do Cargo.toml" >&2
+            exit 1
+          fi
+
+      - run: ./packaging/build-deb.sh
+
+      - name: Somas de verificação
+        run: cd target/dist/debian && sha256sum *.deb > SHA256SUMS
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            target/dist/debian/*.deb
+            target/dist/debian/SHA256SUMS

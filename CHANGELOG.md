@@ -1,0 +1,35 @@
+# Histórico de mudanças
+
+Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
+
+## [0.1.0] - 2026-12-02
+
+Primeira versão pública.
+
+### Captura
+- Seleção de região com lupa de pixels (cor em hex) e vários monitores, uma janela por monitor.
+- `--fullscreen`: captura toda a tela e copia/salva direto, sem selecionar.
+- Atraso antes de capturar (configurável de 0 a 10 s; `--delay [SEGUNDOS]`), com aviso que some antes do print.
+- Captura pelo portal `xdg-desktop-portal`, sem bibliotecas de desenvolvimento do sistema.
+
+### Editor
+- Ferramentas: lápis, linha, seta, retângulo, círculo, marca-texto, texto (com estilo "etiqueta"),
+  marcador numerado e pixelar.
+- Linhas sólidas, tracejadas ou pontilhadas; sombra; cor e espessura por ferramenta.
+- Mover e redimensionar a seleção; mover e apagar elementos; desfazer e refazer.
+- `Espaço` move a seleção ao arrastar; `Shift` mantém proporção ou ângulos de 45°.
+
+### Depois de capturar
+- Copiar para a área de transferência e/ou salvar (PNG, JPG ou WebP, com modelo de nome e subpastas por mês).
+- Notificação com miniatura e botões (abrir, abrir pasta, salvar), sem processo residente.
+- Modo sem editor: copia e sai assim que a região é solta.
+
+### Configurações
+- Janela de configurações (`recorte --settings`) com salvamento automático em `~/.config/recorte/config.toml`.
+- Tema (sistema, escuro, claro), cor de destaque, escurecimento fora da seleção.
+- Três atalhos globais no GNOME (região, tela inteira, região com atraso), com devolução dos atalhos do sistema ao remover.
+
+### Distribuição
+- Pacote `.deb` e instalador `install.sh` para uso local.
+- Licença GPL-3.0-or-later.

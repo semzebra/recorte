@@ -273,11 +273,14 @@ impl App {
             return;
         };
         let tool = self.tool;
-        let name = TOOLS.iter().find(|t| t.tool == tool).map_or("", |t| t.name);
+        let name = TOOLS
+            .iter()
+            .find(|i| i.tool == tool)
+            .map_or("", |i| t(i.name));
         let key = TOOLS
             .iter()
-            .find(|t| t.tool == tool)
-            .map_or("", |t| t.key_label);
+            .find(|i| i.tool == tool)
+            .map_or("", |i| t(i.key_label));
         let sz = self.popover_size;
         // Abaixo da barra, se couber; senão acima dela. Nunca por cima da barra.
         let toolbar_above = toolbar.center().y < sel.center().y;

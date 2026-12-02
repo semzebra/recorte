@@ -160,6 +160,9 @@ cargo fmt --check
 RECORTE_DEBUG=1 cargo run --release  # mostra o layout de monitores e o tempo de cada fase
 ```
 
+Só uma captura roda por vez: apertar o atalho com o Recorte aberto é ignorado. Para abrir várias
+(por exemplo, para documentar a própria interface), use `RECORTE_ALLOW_MULTIPLE=1`.
+
 `RECORTE_DEMO=1` abre uma tela cheia com imagem sintética (só para testes visuais; feche com `Esc`).
 
 Módulos: `i18n` (idiomas e catálogo de traduções), `capture` (portal e X11), `monitors` (layout), `selection` (alças, mover/redimensionar), `annot`

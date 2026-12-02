@@ -11,6 +11,7 @@ mod demo;
 mod files;
 mod i18n;
 mod icons;
+mod instance;
 mod monitors;
 mod notify;
 mod post;
@@ -62,6 +63,10 @@ fn main() -> eframe::Result<()> {
         cli::Mode::Settings => return settings::run(),
         cli::Mode::Capture => {}
     }
+    // Já capturando? Ignora o segundo atalho em vez de abrir outro Recorte por cima.
+    let Some(_lock) = instance::acquire() else {
+        return Ok(());
+    };
     let cfg = config::load();
     mark("configuração lida");
 

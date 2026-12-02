@@ -1,0 +1,26 @@
+name: "Sugestão · Feature request"
+description: "Uma ideia para o Recorte · An idea for Recorte"
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        O Recorte é pequeno de propósito: leve, sem processo residente e sem bibliotecas de desenvolvimento do sistema.
+        Recorte is small on purpose: lightweight, no resident process, no system development libraries.
+        Fora do escopo por enquanto / Out of scope for now: captura de janela, rolagem, vídeo, nuvem e bandeja · window capture, scrolling capture, video, cloud and tray.
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Qual problema isso resolve? · What problem does it solve?"
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: "Como você imagina · How you imagine it"
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "Alternativas que você considerou · Alternatives you considered"

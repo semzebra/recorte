@@ -5,9 +5,15 @@
 [![CI](https://github.com/valdecirdev/recorte/actions/workflows/ci.yml/badge.svg)](https://github.com/valdecirdev/recorte/actions/workflows/ci.yml)
 [![Licença: GPL-3.0-or-later](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0--or--later-blue.svg)](LICENSE)
 
+**Português** · [English](README.en.md)
+
 Captura de tela leve para Linux, escrita em Rust, com editor de anotações no estilo do Flameshot:
 setas, texto, marcadores numerados, marca-texto, pixelar e mais. É um executável único, não
 mantém nenhum processo em segundo plano e não exige bibliotecas de desenvolvimento do sistema.
+
+> **Situação:** projeto pessoal, desenvolvido e testado no Debian 12 + GNOME + Wayland. A captura em
+> X11 e a instalação no Ubuntu/Mint estão implementadas, mas **ainda não foram validadas em máquinas
+> reais** (veja [Compatibilidade](#compatibilidade)). Relatos são muito bem-vindos.
 
 ![Editor do Recorte com barra de ferramentas, painel da seta, marcadores numerados e elipse tracejada](docs/img/editor.png)
 
@@ -168,7 +174,7 @@ Só uma captura roda por vez: apertar o atalho com o Recorte aberto é ignorado.
 
 `RECORTE_DEMO=1` abre uma tela cheia com imagem sintética (só para testes visuais; feche com `Esc`).
 
-Módulos: `i18n` (idiomas e catálogo de traduções), `capture` (portal e X11), `monitors` (layout), `selection` (alças, mover/redimensionar), `annot`
+Módulos: `i18n` (idiomas e catálogo de traduções), `capture` (portal e X11), `instance` (uma captura por vez), `feedback` (flash e som), `external` e `pin` (abrir com… e fixar na tela), `monitors` (layout), `selection` (alças, mover/redimensionar), `annot`
 (formas, hit-test e render final), `text` (fonte), `clip` (clipboard), `post` e `notify` (depois de
 capturar), `cli` (argumentos), `shortcut` (atalhos do GNOME), `config` e `files` (configuração e
 arquivos), `theme`, `icons` e `widgets` (aparência), `app` e `app/ui` (editor), `settings`
@@ -176,8 +182,9 @@ arquivos), `theme`, `icons` e `widgets` (aparência), `app` e `app/ui` (editor),
 
 ## Contribuindo
 
-Contribuições são bem-vindas: abra uma issue ou um pull request. Antes de enviar, rode
-`cargo fmt`, `cargo clippy --all-targets -- -D warnings` e `cargo test`. O código é em português do
+Contribuições são bem-vindas: veja o [CONTRIBUTING.md](CONTRIBUTING.md) e abra uma issue ou um
+pull request. Antes de enviar, rode `cargo fmt`, `cargo clippy --all-targets -- -D warnings` e
+`cargo test`. Falhas de segurança: veja o [SECURITY.md](SECURITY.md). O código é em português do
 Brasil. Textos novos da interface entram em `src/i18n/catalog.rs` (português, inglês e espanhol);
 o teste `cargo test` falha se faltar tradução.
 

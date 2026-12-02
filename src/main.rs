@@ -118,11 +118,13 @@ fn main() -> eframe::Result<()> {
             shot.height()
         );
     }
-    let pieces: Vec<(RgbaImage, Option<(f32, f32)>)> = crops
+    let pieces: Vec<(RgbaImage, Option<[f32; 4]>)> = crops
         .iter()
         .enumerate()
         .map(|(i, [x, y, w, h])| {
-            let logical = mons.get(i).map(|m| (m.w as f32, m.h as f32));
+            let logical = mons
+                .get(i)
+                .map(|m| [m.x as f32, m.y as f32, m.w as f32, m.h as f32]);
             (
                 image::imageops::crop_imm(&shot, *x, *y, *w, *h).to_image(),
                 logical,

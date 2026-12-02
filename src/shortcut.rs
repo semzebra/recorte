@@ -6,6 +6,7 @@
 //! São três atalhos independentes ("vagas"): região, tela inteira e região com atraso. Cada um é
 //! um atalho personalizado do GNOME que roda `recorte` com a opção certa.
 
+use crate::i18n::{t, tf};
 use std::process::Command;
 
 const MEDIA_KEYS: &str = "org.gnome.settings-daemon.plugins.media-keys";
@@ -40,19 +41,19 @@ impl Slot {
 
     pub fn title(self) -> &'static str {
         match self {
-            Slot::Region => "Selecionar região",
-            Slot::Screen => "Tela inteira",
-            Slot::Delay => "Região com atraso",
+            Slot::Region => t("Selecionar região"),
+            Slot::Screen => t("Tela inteira"),
+            Slot::Delay => t("Região com atraso"),
         }
     }
 
     pub fn description(self) -> &'static str {
         match self {
-            Slot::Region => "Escolhe uma região e abre o editor.",
-            Slot::Screen => "Captura toda a tela e copia ou salva direto, sem selecionar.",
-            Slot::Delay => {
-                "Espera antes de capturar (menus, dicas de ferramenta): o atraso configurado, ou 3 s se ele for 0."
-            }
+            Slot::Region => t("Escolhe uma região e abre o editor."),
+            Slot::Screen => t("Captura toda a tela e copia ou salva direto, sem selecionar."),
+            Slot::Delay => t(
+                "Espera antes de capturar (menus, dicas de ferramenta): o atraso configurado, ou 3 s se ele for 0.",
+            ),
         }
     }
 
@@ -217,10 +218,10 @@ fn release(accel: &str) {
 pub fn set(slot: Slot, accel: &str) -> Result<(), String> {
     let accel = accel.trim();
     if accel.is_empty() {
-        return Err("atalho vazio".into());
+        return Err(t("atalho vazio").into());
     }
     if let Some(other) = find_conflict(slot, accel, &current) {
-        return Err(format!("já é o atalho de «{}»", other.title()));
+        return Err(tf("já é o atalho de «{name}»", &[("name", other.title())]));
     }
     if let Some(old) = current(slot) {
         release(&old);

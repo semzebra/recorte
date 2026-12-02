@@ -3,6 +3,7 @@
 
 use crate::annot::{self, Annot, Dash, P, Shape, Tool};
 use crate::config::{self, Config, ToolCfg};
+use crate::i18n::t;
 use crate::icons::Icon;
 use crate::post;
 use crate::selection::{self, Handle, Sel};
@@ -603,7 +604,7 @@ impl App {
                 let edit = egui::TextEdit::singleline(&mut ed.text)
                     .font(egui::FontId::new(px / scale, theme::bold()))
                     .text_color(style.color)
-                    .hint_text("Digite…")
+                    .hint_text(t("Digite…"))
                     .desired_width(240.0);
                 let r = ui.add(edit);
                 if !ed.focused {

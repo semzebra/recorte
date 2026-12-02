@@ -9,6 +9,7 @@ mod clip;
 mod config;
 mod demo;
 mod files;
+mod i18n;
 mod icons;
 mod monitors;
 mod notify;
@@ -21,6 +22,7 @@ mod theme;
 mod tools;
 mod widgets;
 
+use crate::i18n::t;
 use app::{App, window_builder};
 use eframe::egui;
 use image::RgbaImage;
@@ -152,7 +154,7 @@ fn run_fullscreen(img: &RgbaImage, cfg: &config::Config) -> eframe::Result<()> {
         Ok(None) => {}
         Err(e) => {
             eprintln!("recorte: {e}");
-            notify::simple("Não foi possível concluir a captura", &e);
+            notify::simple(t("Não foi possível concluir a captura"), &e);
             std::process::exit(1);
         }
     }

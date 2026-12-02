@@ -6,6 +6,7 @@
 use crate::annot::Dash;
 use crate::config::{self, Config, Format, STYLED_TOOLS, ThemeMode};
 use crate::files;
+use crate::i18n::{Language, n, t, tf};
 use crate::icons::{self, Icon};
 use crate::shortcut::{self, Slot};
 use crate::theme::{self, Palette};
@@ -28,12 +29,12 @@ enum Page {
 }
 
 const PAGES: [(Page, Icon, &str); 6] = [
-    (Page::General, Icon::Sliders, "Geral"),
-    (Page::Shortcuts, Icon::Keyboard, "Atalhos de teclado"),
-    (Page::Tools, Icon::Pen, "Ferramentas"),
-    (Page::Appearance, Icon::Contrast, "Aparência"),
-    (Page::Files, Icon::Folder, "Arquivos"),
-    (Page::Advanced, Icon::Code, "Avançado"),
+    (Page::General, Icon::Sliders, n("Geral")),
+    (Page::Shortcuts, Icon::Keyboard, n("Atalhos de teclado")),
+    (Page::Tools, Icon::Pen, n("Ferramentas")),
+    (Page::Appearance, Icon::Contrast, n("Aparência")),
+    (Page::Files, Icon::Folder, n("Arquivos")),
+    (Page::Advanced, Icon::Code, n("Avançado")),
 ];
 
 const REPO_URL: &str = "https://github.com/valdecirdev/recorte";
@@ -49,16 +50,19 @@ const PRESETS: [&str; 6] = [
 ];
 
 const EDITOR_KEYS: [(&str, &str); 10] = [
-    ("Enter  ·  Ctrl+C", "Copiar e sair"),
-    ("Ctrl+S", "Salvar em arquivo"),
-    ("Ctrl+Z", "Desfazer"),
-    ("Ctrl+Shift+Z  ·  Ctrl+Y", "Refazer"),
-    ("Esc", "Cancelar"),
-    ("1 … 0", "Escolher a ferramenta"),
-    ("M", "Mover elementos (e a seleção)"),
-    ("Delete", "Apagar o elemento escolhido"),
-    ("Espaço (ao arrastar)", "Mover a seleção inteira"),
-    ("Shift (ao arrastar)", "Manter proporção ou ângulos de 45°"),
+    ("Enter  ·  Ctrl+C", n("Copiar e sair")),
+    ("Ctrl+S", n("Salvar em arquivo")),
+    ("Ctrl+Z", n("Desfazer")),
+    ("Ctrl+Shift+Z  ·  Ctrl+Y", n("Refazer")),
+    ("Esc", n("Cancelar")),
+    ("1 … 0", n("Escolher a ferramenta")),
+    ("M", n("Mover elementos (e a seleção)")),
+    ("Delete", n("Apagar o elemento escolhido")),
+    (n("Espaço (ao arrastar)"), n("Mover a seleção inteira")),
+    (
+        n("Shift (ao arrastar)"),
+        n("Manter proporção ou ângulos de 45°"),
+    ),
 ];
 
 pub fn run() -> eframe::Result<()> {
@@ -67,7 +71,7 @@ pub fn run() -> eframe::Result<()> {
     let demo = std::env::var_os("RECORTE_DEMO").is_some();
 
     let mut vp = egui::ViewportBuilder::default()
-        .with_title("Recorte — Configurações")
+        .with_title(t("Recorte — Configurações"))
         .with_app_id("recorte")
         .with_inner_size([1080.0, 740.0])
         .with_min_inner_size([880.0, 560.0]);
@@ -78,7 +82,7 @@ pub fn run() -> eframe::Result<()> {
             .with_monitor(0);
     }
     eframe::run_native(
-        "Recorte — Configurações",
+        t("Recorte — Configurações"),
         eframe::NativeOptions {
             viewport: vp,
             ..Default::default()
@@ -184,9 +188,13 @@ impl Settings {
                         .color(theme::text()),
                 );
                 ui.label(
-                    RichText::new(format!("v{} · Configurações", env!("CARGO_PKG_VERSION")))
-                        .font(font(11.5))
-                        .color(theme::muted()),
+                    RichText::new(format!(
+                        "v{} · {}",
+                        env!("CARGO_PKG_VERSION"),
+                        crate::i18n::t("Configurações")
+                    ))
+                    .font(font(11.5))
+                    .color(theme::muted()),
                 );
             });
         });
@@ -220,7 +228,7 @@ impl Settings {
             ui.painter().text(
                 Pos2::new(rect.left() + 44.0, rect.center().y),
                 Align2::LEFT_CENTER,
-                label,
+                t(label),
                 if selected { bold(14.0) } else { font(14.0) },
                 tc,
             );
@@ -243,19 +251,19 @@ impl Settings {
                     ui.set_width(ui.available_width());
                     match &self.save_error {
                         Some(e) => ui.label(
-                            RichText::new(format!("Não consegui salvar: {e}"))
+                            RichText::new(tf("Não consegui salvar: {e}", &[("e", &e.to_string())]))
                                 .font(font(12.0))
                                 .color(theme::PINK),
                         ),
                         None => ui.label(
-                            RichText::new("As alterações são salvas automaticamente.")
+                            RichText::new(t("As alterações são salvas automaticamente."))
                                 .font(font(12.0))
                                 .color(theme::muted()),
                         ),
                     };
                 });
             ui.add_space(8.0);
-            if widgets::button(ui, "Fechar  (Esc)", false).clicked() {
+            if widgets::button(ui, t("Fechar  (Esc)"), false).clicked() {
                 close = true;
             }
             if close {
@@ -267,23 +275,26 @@ impl Settings {
     fn page_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let (title, subtitle) = match self.page {
             Page::General => (
-                "Geral",
-                "O que acontece quando você captura e como o editor se comporta.",
+                t("Geral"),
+                t("O que acontece quando você captura e como o editor se comporta."),
             ),
             Page::Shortcuts => (
-                "Atalhos de teclado",
-                "O atalho que abre o Recorte e as teclas do editor.",
+                t("Atalhos de teclado"),
+                t("O atalho que abre o Recorte e as teclas do editor."),
             ),
             Page::Tools => (
-                "Ferramentas",
-                "Cor, espessura e estilo com que cada ferramenta começa.",
+                t("Ferramentas"),
+                t("Cor, espessura e estilo com que cada ferramenta começa."),
             ),
-            Page::Appearance => ("Aparência", "Tema, cor de destaque e o visual da seleção."),
+            Page::Appearance => (
+                t("Aparência"),
+                t("Tema, cor de destaque e o visual da seleção."),
+            ),
             Page::Files => (
-                "Arquivos",
-                "Onde os arquivos ficam, como se chamam e em que formato.",
+                t("Arquivos"),
+                t("Onde os arquivos ficam, como se chamam e em que formato."),
             ),
-            Page::Advanced => ("Avançado", "Manutenção e informações do aplicativo."),
+            Page::Advanced => (t("Avançado"), t("Manutenção e informações do aplicativo.")),
         };
         ui.label(RichText::new(title).font(bold(26.0)).color(theme::text()));
         ui.label(RichText::new(subtitle).color(theme::muted()));
@@ -303,11 +314,11 @@ impl Settings {
     fn general(&mut self, ui: &mut egui::Ui) {
         let cfg = &mut self.cfg;
         let dir = cfg.files.resolved_dir().display().to_string();
-        widgets::card(ui, Some("Depois de capturar"), |ui| {
+        widgets::card(ui, Some(t("Depois de capturar")), |ui| {
             widgets::row(
                 ui,
-                "Copiar para a área de transferência",
-                Some("Ao confirmar com Enter ou com o botão Copiar"),
+                t("Copiar para a área de transferência"),
+                Some(t("Ao confirmar com Enter ou com o botão Copiar")),
                 |ui| {
                     widgets::toggle(ui, &mut cfg.after.copy);
                 },
@@ -315,8 +326,8 @@ impl Settings {
             widgets::divider(ui);
             widgets::row(
                 ui,
-                "Salvar arquivo automaticamente",
-                Some(&format!("Grava em {dir} ao confirmar")),
+                t("Salvar arquivo automaticamente"),
+                Some(&tf("Grava em {dir} ao confirmar", &[("dir", &dir)])),
                 |ui| {
                     widgets::toggle(ui, &mut cfg.after.save);
                 },
@@ -324,8 +335,8 @@ impl Settings {
             widgets::divider(ui);
             widgets::row(
                 ui,
-                "Abrir o editor de anotações",
-                Some("Desligado: copia e sai assim que você solta a seleção"),
+                t("Abrir o editor de anotações"),
+                Some(t("Desligado: copia e sai assim que você solta a seleção")),
                 |ui| {
                     widgets::toggle(ui, &mut cfg.after.open_editor);
                 },
@@ -333,8 +344,10 @@ impl Settings {
             widgets::divider(ui);
             widgets::row(
                 ui,
-                "Notificação com prévia e ações rápidas",
-                Some("Botões para abrir a pasta ou salvar, logo depois de capturar"),
+                t("Notificação com prévia e ações rápidas"),
+                Some(t(
+                    "Botões para abrir a pasta ou salvar, logo depois de capturar",
+                )),
                 |ui| {
                     widgets::toggle(ui, &mut cfg.after.notify);
                 },
@@ -343,8 +356,8 @@ impl Settings {
             let notify_on = cfg.after.notify;
             widgets::row(
                 ui,
-                "Miniatura na notificação",
-                Some("Desligue se não quiser que a imagem apareça na tela"),
+                t("Miniatura na notificação"),
+                Some(t("Desligue se não quiser que a imagem apareça na tela")),
                 |ui| {
                     ui.add_enabled_ui(notify_on, |ui| {
                         widgets::toggle(ui, &mut cfg.after.notify_preview);
@@ -354,23 +367,25 @@ impl Settings {
             if !cfg.after.copy && !cfg.after.save {
                 ui.add_space(8.0);
                 ui.label(
-                    RichText::new(
+                    RichText::new(t(
                         "Nenhuma ação ligada: o Recorte vai copiar para a área de transferência.",
-                    )
+                    ))
                     .font(font(12.0))
                     .color(theme::ORANGE),
                 );
             }
         });
         ui.add_space(14.0);
-        widgets::card(ui, Some("Captura"), |ui| {
+        widgets::card(ui, Some(t("Captura")), |ui| {
             widgets::row(
                 ui,
-                "Atraso antes de capturar",
-                Some("Vale para toda captura (Print, tela inteira). 0 = capturar na hora"),
+                t("Atraso antes de capturar"),
+                Some(t(
+                    "Vale para toda captura (Print, tela inteira). 0 = capturar na hora",
+                )),
                 |ui| {
                     let shown = if cfg.capture.delay == 0 {
-                        "Sem atraso".to_string()
+                        t("Sem atraso").to_string()
                     } else {
                         format!("{} s", cfg.capture.delay)
                     };
@@ -390,13 +405,32 @@ impl Settings {
             );
         });
         ui.add_space(14.0);
-        widgets::card(ui, Some("Sobre"), |ui| {
+        widgets::card(ui, Some(t("Idioma")), |ui| {
+            widgets::row(
+                ui,
+                t("Idioma da interface"),
+                Some(t("Aplica na hora. Automático segue o idioma do sistema.")),
+                |ui| {
+                    let items = Language::CHOICES.map(|l| {
+                        let label = if l == Language::Auto {
+                            t("Automático")
+                        } else {
+                            l.native_name()
+                        };
+                        (l, label)
+                    });
+                    widgets::segmented_rtl(ui, &mut cfg.language, &items);
+                },
+            );
+        });
+        ui.add_space(14.0);
+        widgets::card(ui, Some(t("Sobre")), |ui| {
             ui.label(
                 RichText::new(format!("Recorte {}", env!("CARGO_PKG_VERSION")))
                     .color(theme::text()),
             );
             ui.label(
-                RichText::new("Captura de tela leve, sem processo em segundo plano.")
+                RichText::new(t("Captura de tela leve, sem processo em segundo plano."))
                     .color(theme::muted()),
             );
         });
@@ -411,22 +445,22 @@ impl Settings {
                 self.slot_card(ui, i, slot);
             }
         } else {
-            widgets::card(ui, Some("Atalhos para capturar"), |ui| {
+            widgets::card(ui, Some(t("Atalhos para capturar")), |ui| {
                 ui.label(
-                    RichText::new("Só dá para configurar os atalhos globais automaticamente no GNOME. Em outros ambientes, associe teclas aos comandos «recorte», «recorte --fullscreen» e «recorte --delay» nas configurações do seu sistema.")
+                    RichText::new(t("Só dá para configurar os atalhos globais automaticamente no GNOME. Em outros ambientes, associe teclas aos comandos «recorte», «recorte --fullscreen» e «recorte --delay» nas configurações do seu sistema."))
                         .color(theme::muted()),
                 );
             });
         }
         ui.add_space(14.0);
-        widgets::card(ui, Some("Dentro do editor"), |ui| {
+        widgets::card(ui, Some(t("Dentro do editor")), |ui| {
             egui::Grid::new("editor_keys")
                 .num_columns(2)
                 .spacing([28.0, 10.0])
                 .show(ui, |ui| {
                     for (keys, what) in EDITOR_KEYS {
-                        widgets::key_cap(ui, keys);
-                        ui.label(RichText::new(what).color(theme::text()));
+                        widgets::key_cap(ui, t(keys));
+                        ui.label(RichText::new(t(what)).color(theme::text()));
                         ui.end_row();
                     }
                 });
@@ -444,7 +478,7 @@ impl Settings {
                     .color(theme::muted()),
             );
             ui.add_space(8.0);
-            widgets::row(ui, "Atalho atual", None, |ui| match &self.slots[i] {
+            widgets::row(ui, t("Atalho atual"), None, |ui| match &self.slots[i] {
                 Some(a) => {
                     for part in shortcut::pretty(a)
                         .split(" + ")
@@ -456,12 +490,15 @@ impl Settings {
                     }
                 }
                 None => {
-                    ui.label(RichText::new("Não configurado").color(theme::muted()));
+                    ui.label(RichText::new(t("Não configurado")).color(theme::muted()));
                 }
             });
             if self.slots[i].is_none() {
                 ui.add_space(4.0);
-                let label = format!("Usar a sugestão: {}", shortcut::pretty(slot.suggested()));
+                let label = tf(
+                    "Usar a sugestão: {key}",
+                    &[("key", &shortcut::pretty(slot.suggested()))],
+                );
                 if widgets::button(ui, &label, true).clicked() {
                     apply = Some(slot.suggested().to_string());
                 }
@@ -476,17 +513,22 @@ impl Settings {
                 }
             });
             ui.add_space(6.0);
-            widgets::row(ui, "Personalizado", Some("Ex.: <Control><Alt>s"), |ui| {
-                if widgets::button(ui, "Aplicar", false).clicked()
-                    && !self.accel_text[i].trim().is_empty()
-                {
-                    apply = Some(self.accel_text[i].trim().to_string());
-                }
-                widgets::text_field(ui, &mut self.accel_text[i], 200.0);
-            });
+            widgets::row(
+                ui,
+                t("Personalizado"),
+                Some(t("Ex.: <Control><Alt>s")),
+                |ui| {
+                    if widgets::button(ui, t("Aplicar"), false).clicked()
+                        && !self.accel_text[i].trim().is_empty()
+                    {
+                        apply = Some(self.accel_text[i].trim().to_string());
+                    }
+                    widgets::text_field(ui, &mut self.accel_text[i], 200.0);
+                },
+            );
             if slot != Slot::Region && self.slots[i].is_some() {
                 ui.add_space(4.0);
-                if widgets::button(ui, "Remover atalho", false).clicked() {
+                if widgets::button(ui, t("Remover atalho"), false).clicked() {
                     remove = true;
                 }
             }
@@ -503,16 +545,19 @@ impl Settings {
             self.shortcut_status[i] = Some(match shortcut::set(slot, &a) {
                 Ok(()) => (
                     true,
-                    format!("Atalho alterado para {}.", shortcut::pretty(&a)),
+                    tf(
+                        "Atalho alterado para {key}.",
+                        &[("key", &shortcut::pretty(&a))],
+                    ),
                 ),
-                Err(e) => (false, format!("Não foi possível alterar: {e}")),
+                Err(e) => (false, tf("Não foi possível alterar: {e}", &[("e", &e)])),
             });
             self.refresh_slots();
         }
         if remove {
             self.shortcut_status[i] = Some(match shortcut::remove(slot) {
-                Ok(()) => (true, "Atalho removido.".to_string()),
-                Err(e) => (false, format!("Não foi possível remover: {e}")),
+                Ok(()) => (true, t("Atalho removido.").to_string()),
+                Err(e) => (false, tf("Não foi possível remover: {e}", &[("e", &e)])),
             });
             self.refresh_slots();
         }
@@ -537,7 +582,7 @@ impl Settings {
                     let (r, _) = ui.allocate_exact_size(vec2(22.0, 22.0), Sense::hover());
                     icons::paint(ui.painter(), meta.icon, r, theme::accent_hover());
                     ui.label(
-                        RichText::new(meta.name)
+                        RichText::new(t(meta.name))
                             .font(bold(15.0))
                             .color(theme::text()),
                     );
@@ -547,7 +592,7 @@ impl Settings {
                         let mut picked = cur;
                         if ui
                             .color_edit_button_srgba(&mut picked)
-                            .on_hover_text("Cor personalizada")
+                            .on_hover_text(t("Cor personalizada"))
                             .changed()
                         {
                             tc.color = config::to_hex([picked.r(), picked.g(), picked.b()]);
@@ -566,7 +611,7 @@ impl Settings {
                 ui.horizontal_wrapped(|ui| {
                     ui.spacing_mut().item_spacing = vec2(16.0, 10.0);
                     if let Some(label) = opts.size {
-                        ui.label(RichText::new(label).color(theme::muted()));
+                        ui.label(RichText::new(t(label)).color(theme::muted()));
                         ui.add(egui::Slider::new(&mut tc.width, 1.0..=24.0).show_value(false));
                         ui.label(
                             RichText::new(format!("{}", tc.width.round()))
@@ -579,9 +624,9 @@ impl Settings {
                             ui,
                             &mut tc.dash,
                             &[
-                                (Dash::Solid, "Sólida"),
-                                (Dash::Dashed, "Tracejada"),
-                                (Dash::Dotted, "Pontilhada"),
+                                (Dash::Solid, t("Sólida")),
+                                (Dash::Dashed, t("Tracejada")),
+                                (Dash::Dotted, t("Pontilhada")),
                             ],
                         );
                     }
@@ -589,11 +634,11 @@ impl Settings {
                         widgets::segmented(
                             ui,
                             &mut tc.filled,
-                            &[(false, "Texto"), (true, "Etiqueta")],
+                            &[(false, t("Texto")), (true, t("Etiqueta"))],
                         );
                     }
                     if opts.shadow {
-                        ui.label(RichText::new("Sombra").color(theme::muted()));
+                        ui.label(RichText::new(t("Sombra")).color(theme::muted()));
                         widgets::toggle(ui, &mut tc.shadow);
                     }
                 });
@@ -603,25 +648,25 @@ impl Settings {
 
     fn appearance(&mut self, ui: &mut egui::Ui) {
         let a = &mut self.cfg.appearance;
-        widgets::card(ui, Some("Tema e cores"), |ui| {
+        widgets::card(ui, Some(t("Tema e cores")), |ui| {
             widgets::row(
                 ui,
-                "Tema",
-                Some("Sistema segue a preferência do GNOME"),
+                t("Tema"),
+                Some(t("Sistema segue a preferência do GNOME")),
                 |ui| {
                     widgets::segmented_rtl(
                         ui,
                         &mut a.theme,
                         &[
-                            (ThemeMode::System, "Sistema"),
-                            (ThemeMode::Dark, "Escuro"),
-                            (ThemeMode::Light, "Claro"),
+                            (ThemeMode::System, t("Sistema")),
+                            (ThemeMode::Dark, t("Escuro")),
+                            (ThemeMode::Light, t("Claro")),
                         ],
                     );
                 },
             );
             widgets::divider(ui);
-            widgets::row(ui, "Cor de destaque", None, |ui| {
+            widgets::row(ui, t("Cor de destaque"), None, |ui| {
                 let cur = config::parse_hex(&a.accent)
                     .map_or(theme::PURPLE, |c| Color32::from_rgb(c[0], c[1], c[2]));
                 for c in theme::ACCENTS.iter().rev() {
@@ -632,8 +677,8 @@ impl Settings {
             });
         });
         ui.add_space(14.0);
-        widgets::card(ui, Some("Seleção"), |ui| {
-            widgets::row(ui, "Escurecer fora da seleção", None, |ui| {
+        widgets::card(ui, Some(t("Seleção")), |ui| {
+            widgets::row(ui, t("Escurecer fora da seleção"), None, |ui| {
                 ui.label(
                     RichText::new(format!("{}%", a.dim))
                         .monospace()
@@ -650,14 +695,14 @@ impl Settings {
             widgets::divider(ui);
             widgets::row(
                 ui,
-                "Lupa de pixels com cor (hex)",
-                Some("Aparece enquanto você escolhe a região"),
+                t("Lupa de pixels com cor (hex)"),
+                Some(t("Aparece enquanto você escolhe a região")),
                 |ui| {
                     widgets::toggle(ui, &mut a.magnifier);
                 },
             );
             widgets::divider(ui);
-            widgets::row(ui, "Mostrar dimensões e coordenadas", None, |ui| {
+            widgets::row(ui, t("Mostrar dimensões e coordenadas"), None, |ui| {
                 widgets::toggle(ui, &mut a.show_dimensions);
             });
         });
@@ -672,10 +717,10 @@ impl Settings {
             cfg.files.format.ext()
         );
         let mut open_picker = false;
-        widgets::card(ui, Some("Arquivos"), |ui| {
+        widgets::card(ui, Some(t("Arquivos")), |ui| {
             ui.columns(2, |cols| {
                 cols[0].label(
-                    RichText::new("Pasta de destino")
+                    RichText::new(t("Pasta de destino"))
                         .font(font(12.0))
                         .color(theme::muted()),
                 );
@@ -691,9 +736,9 @@ impl Settings {
                     if widgets::button(
                         ui,
                         if picking.is_some() {
-                            "Aguarde…"
+                            t("Aguarde…")
                         } else {
-                            "Alterar…"
+                            t("Alterar…")
                         },
                         false,
                     )
@@ -707,12 +752,12 @@ impl Settings {
                 let mut m = cfg.files.month_folders;
                 cols[0].horizontal(|ui| {
                     widgets::toggle(ui, &mut m);
-                    ui.label(RichText::new("Criar subpastas por mês").color(theme::text()));
+                    ui.label(RichText::new(t("Criar subpastas por mês")).color(theme::text()));
                 });
                 cfg.files.month_folders = m;
 
                 cols[1].label(
-                    RichText::new("Nome do arquivo")
+                    RichText::new(t("Nome do arquivo"))
                         .font(font(12.0))
                         .color(theme::muted()),
                 );
@@ -728,14 +773,14 @@ impl Settings {
                 });
                 cols[1].add_space(4.0);
                 cols[1].label(
-                    RichText::new(format!("Prévia: {preview}"))
+                    RichText::new(tf("Prévia: {preview}", &[("preview", &preview)]))
                         .font(egui::FontId::monospace(11.5))
                         .color(theme::muted()),
                 );
             });
             ui.add_space(10.0);
             widgets::divider(ui);
-            widgets::row(ui, "Formato", None, |ui| {
+            widgets::row(ui, t("Formato"), None, |ui| {
                 widgets::segmented_rtl(
                     ui,
                     &mut cfg.files.format,
@@ -750,11 +795,11 @@ impl Settings {
             ui.add_space(6.0);
             widgets::row(
                 ui,
-                "Qualidade",
+                t("Qualidade"),
                 Some(if jpg {
-                    "Menor número, arquivo menor e mais borrado"
+                    t("Menor número, arquivo menor e mais borrado")
                 } else {
-                    "PNG e WebP são sem perdas: não usam qualidade"
+                    t("PNG e WebP são sem perdas: não usam qualidade")
                 }),
                 |ui| {
                     ui.label(
@@ -791,21 +836,21 @@ impl Settings {
 
     fn advanced(&mut self, ui: &mut egui::Ui) {
         let path = config::path();
-        widgets::card(ui, Some("Manutenção"), |ui| {
+        widgets::card(ui, Some(t("Manutenção")), |ui| {
             widgets::row(
                 ui,
-                "Restaurar padrões",
-                Some("Volta todas as configurações ao original"),
+                t("Restaurar padrões"),
+                Some(t("Volta todas as configurações ao original")),
                 |ui| {
                     if self.confirm_reset {
-                        if widgets::button(ui, "Cancelar", false).clicked() {
+                        if widgets::button(ui, t("Cancelar"), false).clicked() {
                             self.confirm_reset = false;
                         }
-                        if widgets::button(ui, "Confirmar", true).clicked() {
+                        if widgets::button(ui, t("Confirmar"), true).clicked() {
                             self.cfg = Config::default();
                             self.confirm_reset = false;
                         }
-                    } else if widgets::button(ui, "Restaurar…", false).clicked() {
+                    } else if widgets::button(ui, t("Restaurar…"), false).clicked() {
                         self.confirm_reset = true;
                     }
                 },
@@ -813,14 +858,14 @@ impl Settings {
             widgets::divider(ui);
             widgets::row(
                 ui,
-                "Arquivo de configuração",
+                t("Arquivo de configuração"),
                 Some(
                     &path
                         .as_ref()
-                        .map_or("indisponível".into(), |p| p.display().to_string()),
+                        .map_or(t("indisponível").into(), |p| p.display().to_string()),
                 ),
                 |ui| {
-                    if widgets::button(ui, "Abrir pasta", false).clicked() {
+                    if widgets::button(ui, t("Abrir pasta"), false).clicked() {
                         if let Some(dir) = path.as_ref().and_then(|p| p.parent()) {
                             let _ = std::fs::create_dir_all(dir);
                             let _ = std::process::Command::new("xdg-open").arg(dir).spawn();
@@ -830,14 +875,14 @@ impl Settings {
             );
         });
         ui.add_space(14.0);
-        widgets::card(ui, Some("Sobre"), |ui| {
+        widgets::card(ui, Some(t("Sobre")), |ui| {
             ui.label(
                 RichText::new(format!("Recorte {}", env!("CARGO_PKG_VERSION")))
                     .color(theme::text()),
             );
-            ui.label(RichText::new("Software livre, licença GPL-3.0-or-later. Fonte Inter, licença SIL Open Font License 1.1.").color(theme::muted()));
+            ui.label(RichText::new(t("Software livre, licença GPL-3.0-or-later. Fonte Inter, licença SIL Open Font License 1.1.")).color(theme::muted()));
             ui.add_space(6.0);
-            if widgets::button(ui, "Página do projeto", false).clicked() {
+            if widgets::button(ui, t("Página do projeto"), false).clicked() {
                 let _ = std::process::Command::new("xdg-open").arg(REPO_URL).spawn();
             }
         });
@@ -847,6 +892,7 @@ impl Settings {
 impl eframe::App for Settings {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        crate::i18n::set(self.cfg.language);
         self.poll_picker(&ctx);
         // Esc (fora de um campo de texto), Ctrl+W e Ctrl+Q fecham a janela.
         let typing = ctx.memory(|m| m.focused().is_some());
@@ -906,7 +952,7 @@ fn pick_folder() -> Option<PathBuf> {
     use ashpd::desktop::file_chooser::SelectedFiles;
     let resp = pollster::block_on(async {
         SelectedFiles::open_file()
-            .title("Pasta de destino")
+            .title(t("Pasta de destino"))
             .directory(true)
             .modal(true)
             .send()

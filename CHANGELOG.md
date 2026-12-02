@@ -5,6 +5,13 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Idiomas
+- A interface fala português (Brasil), inglês (EUA) e espanhol (Espanha). Escolha em **Configurações > Geral > Idioma**; "Automático" segue o idioma do sistema (e cai em inglês se não for pt ou es). Vale na hora.
+- Mensagens técnicas de erro e a ajuda de `recorte --help` continuam em português.
+
+### Instalação
+- `./install.sh --update [RAMO]` baixa a versão mais recente do ramo, recompila e reinstala.
+
 ### Captura
 - Em sessões X11 (Linux Mint/Cinnamon, Ubuntu em Xorg) a tela é lida direto do servidor, sem o portal. Se falhar, volta ao portal. Em Wayland nada muda.
 

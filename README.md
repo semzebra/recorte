@@ -19,6 +19,7 @@ _Editor sobre uma imagem de demonstração (`RECORTE_DEMO=1`)._
   marcador numerado e pixelar; linhas tracejadas ou pontilhadas; sombra; mover, apagar, desfazer e refazer.
 - **Depois de capturar:** copiar e/ou salvar (PNG, JPG ou WebP), com notificação, miniatura e botões.
 - **Configurações** em janela própria, tema claro/escuro e atalhos globais no GNOME.
+- **Idiomas:** português (Brasil), inglês (EUA) e espanhol (Espanha), em Configurações > Geral. "Automático" segue o idioma do sistema.
 - **Wayland e X11:** no Wayland a captura vem do portal do sistema; no X11 a tela é lida direto do servidor.
 
 ## Instalação
@@ -45,7 +46,7 @@ cd recorte
 ./install.sh --shortcut    # compila, instala em ~/.local/bin e liga a tecla Print (GNOME)
 ```
 
-Outras opções do instalador: `./install.sh` (sem atalho), `--remove-shortcut` e `--uninstall`.
+Outras opções do instalador: `./install.sh` (sem atalho), `--update [RAMO]` (baixa a versão mais recente do ramo do GitHub, recompila e reinstala; padrão: o ramo atual), `--remove-shortcut` e `--uninstall`.
 
 Para gerar o `.deb` você mesmo:
 
@@ -129,7 +130,7 @@ Abra pelo menu do aplicativo (clique direito no ícone), pela engrenagem da barr
 
 ![Janela de configurações do Recorte, aba Geral](docs/img/configuracoes.png)
 
-- **Geral:** copiar, salvar automaticamente, abrir (ou não) o editor, notificação e miniatura, e o atraso antes de capturar.
+- **Geral:** idioma da interface, copiar, salvar automaticamente, abrir (ou não) o editor, notificação e miniatura, e o atraso antes de capturar.
 - **Atalhos:** liga e troca os três atalhos globais no GNOME (região, tela inteira, região com atraso) e lista as teclas do editor.
 - **Ferramentas:** cor, espessura, estilo e sombra iniciais de cada ferramenta.
 - **Aparência:** tema (sistema, escuro, claro), cor de destaque, escurecimento, lupa e dimensões.
@@ -161,7 +162,7 @@ RECORTE_DEBUG=1 cargo run --release  # mostra o layout de monitores e o tempo de
 
 `RECORTE_DEMO=1` abre uma tela cheia com imagem sintética (só para testes visuais; feche com `Esc`).
 
-Módulos: `capture` (portal e X11), `monitors` (layout), `selection` (alças, mover/redimensionar), `annot`
+Módulos: `i18n` (idiomas e catálogo de traduções), `capture` (portal e X11), `monitors` (layout), `selection` (alças, mover/redimensionar), `annot`
 (formas, hit-test e render final), `text` (fonte), `clip` (clipboard), `post` e `notify` (depois de
 capturar), `cli` (argumentos), `shortcut` (atalhos do GNOME), `config` e `files` (configuração e
 arquivos), `theme`, `icons` e `widgets` (aparência), `app` e `app/ui` (editor), `settings`
@@ -170,8 +171,9 @@ arquivos), `theme`, `icons` e `widgets` (aparência), `app` e `app/ui` (editor),
 ## Contribuindo
 
 Contribuições são bem-vindas: abra uma issue ou um pull request. Antes de enviar, rode
-`cargo fmt`, `cargo clippy --all-targets -- -D warnings` e `cargo test`. O código e as mensagens
-da interface são em português do Brasil.
+`cargo fmt`, `cargo clippy --all-targets -- -D warnings` e `cargo test`. O código é em português do
+Brasil. Textos novos da interface entram em `src/i18n/catalog.rs` (português, inglês e espanhol);
+o teste `cargo test` falha se faltar tradução.
 
 ## Licença
 

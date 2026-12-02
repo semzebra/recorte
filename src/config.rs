@@ -220,6 +220,8 @@ pub fn default_tool(t: Tool) -> ToolCfg {
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 #[serde(default)]
 pub struct Config {
+    /// Idioma da interface (`auto` segue o sistema).
+    pub language: crate::i18n::Language,
     pub after: After,
     pub capture: Capture,
     pub files: Files,
@@ -234,6 +236,7 @@ impl Default for Config {
             .filter_map(|t| tool_key(*t).map(|k| (k.to_string(), default_tool(*t))))
             .collect();
         Self {
+            language: crate::i18n::Language::default(),
             after: After::default(),
             capture: Capture::default(),
             files: Files::default(),
@@ -295,7 +298,14 @@ pub fn path() -> Option<PathBuf> {
 }
 
 /// Lê a configuração; qualquer problema cai nos padrões (e é avisado no stderr).
+/// Lê a configuração e já aplica o idioma escolhido.
 pub fn load() -> Config {
+    let cfg = load_file();
+    crate::i18n::set(cfg.language);
+    cfg
+}
+
+fn load_file() -> Config {
     let Some(p) = path() else {
         return Config::default();
     };
@@ -434,6 +444,15 @@ mod tests {
         assert_eq!(parse_hex("#12345"), None);
         assert_eq!(parse_hex("#GGGGGG"), None);
         assert_eq!(to_hex([124, 92, 255]), "#7C5CFF");
+    }
+
+    #[test]
+    fn language_in_config_file() {
+        assert_eq!(Config::default().language, crate::i18n::Language::Auto);
+        let c = parse("language = \"es-ES\"").unwrap();
+        assert_eq!(c.language, crate::i18n::Language::EsEs);
+        let out = toml::to_string(&c).unwrap();
+        assert!(out.contains("language = \"es-ES\""), "{out}");
     }
 
     #[test]

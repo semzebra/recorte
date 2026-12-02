@@ -1,0 +1,84 @@
+name: "Relato de bug · Bug report"
+description: "Algo não funciona como esperado · Something doesn't work as expected"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Obrigado por relatar! Pode escrever em português ou em inglês.
+        Thanks for reporting! You can write in Portuguese or English.
+        **Cuidado com dados pessoais** em capturas e logs (nome de usuário em caminhos, por exemplo).
+  - type: input
+    id: version
+    attributes:
+      label: "Versão · Version"
+      description: "Saída de `recorte --version`"
+      placeholder: "recorte 0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: "Como instalou · How you installed it"
+      options:
+        - "Pacote .deb (Releases)"
+        - "./install.sh (código-fonte · from source)"
+        - "Outro · Other"
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: "Distribuição e versão · Distribution and version"
+      placeholder: "Linux Mint 21.3, Ubuntu 22.04, Debian 12..."
+    validations:
+      required: true
+  - type: dropdown
+    id: session
+    attributes:
+      label: "Sessão · Session"
+      description: "Saída de `echo $XDG_SESSION_TYPE`"
+      options:
+        - "Wayland"
+        - "X11"
+        - "Não sei · Not sure"
+    validations:
+      required: true
+  - type: input
+    id: desktop
+    attributes:
+      label: "Ambiente gráfico · Desktop environment"
+      placeholder: "GNOME 43, Cinnamon, KDE Plasma, XFCE..."
+    validations:
+      required: true
+  - type: input
+    id: monitors
+    attributes:
+      label: "Monitores e escala · Monitors and scale"
+      placeholder: "2 monitores 1920x1080, escala 100% · 2 monitors, 100% scale"
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Passos para reproduzir · Steps to reproduce"
+      placeholder: "1. Aperto Print  2. Seleciono uma região  3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "O que você esperava · What you expected"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "O que aconteceu · What happened"
+      description: "Se puder, anexe uma imagem · Attach an image if you can"
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: "Saída de diagnóstico · Debug output"
+      description: "Rode `RECORTE_DEBUG=1 recorte` no terminal e cole a saída. Run it in a terminal and paste the output."
+      render: text

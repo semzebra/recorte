@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Captura
+- Em sessões X11 (Linux Mint/Cinnamon, Ubuntu em Xorg) a tela é lida direto do servidor, sem o portal. Se falhar, volta ao portal. Em Wayland nada muda.
+
 ## [0.1.0] - 2026-12-02
 
 Primeira versão pública.

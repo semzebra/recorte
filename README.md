@@ -127,6 +127,8 @@ Abra pelo menu do aplicativo (clique direito no ícone), pela engrenagem da barr
 `recorte --settings`. As alterações são salvas na hora em `~/.config/recorte/config.toml`.
 `Esc` ou `Ctrl+W` fecham a janela.
 
+![Janela de configurações do Recorte, aba Geral](docs/img/configuracoes.png)
+
 - **Geral:** copiar, salvar automaticamente, abrir (ou não) o editor, notificação e miniatura, e o atraso antes de capturar.
 - **Atalhos:** liga e troca os três atalhos globais no GNOME (região, tela inteira, região com atraso) e lista as teclas do editor.
 - **Ferramentas:** cor, espessura, estilo e sombra iniciais de cada ferramenta.

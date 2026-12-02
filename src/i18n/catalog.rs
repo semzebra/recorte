@@ -440,4 +440,57 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "already the shortcut for “{name}”",
         "ya es el atajo de «{name}»",
     ),
+    (
+        "escolhe uma região e abre o editor",
+        "picks a region and opens the editor",
+        "elige una región y abre el editor",
+    ),
+    (
+        "captura toda a tela e copia/salva direto, sem selecionar",
+        "captures the whole screen and copies/saves directly, with no selection",
+        "captura toda la pantalla y copia/guarda directamente, sin seleccionar",
+    ),
+    (
+        "espera antes de capturar; sem número, usa o atraso das",
+        "waits before capturing; with no number, uses the delay from",
+        "espera antes de capturar; sin número, usa el retraso de",
+    ),
+    (
+        "configurações (ou 3 s se ele for 0). --delay 0 captura na hora",
+        "settings (or 3 s if it is 0). --delay 0 captures right away",
+        "la configuración (o 3 s si es 0). --delay 0 captura al instante",
+    ),
+    (
+        "abre a janela de configurações",
+        "opens the settings window",
+        "abre la ventana de configuración",
+    ),
+    ("mostra a versão", "shows the version", "muestra la versión"),
+    ("mostra esta ajuda", "shows this help", "muestra esta ayuda"),
+    (
+        "Uso: recorte [opções]",
+        "Usage: recorte [options]",
+        "Uso: recorte [opciones]",
+    ),
+    ("SEGUNDOS", "SECONDS", "SEGUNDOS"),
+    (
+        "O atraso definido em Configurações > Geral vale para toda captura (0 = na hora).",
+        "The delay set in Settings > General applies to every capture (0 = right away).",
+        "El retraso definido en Configuración > General se aplica a toda captura (0 = al instante).",
+    ),
+    (
+        "As opções --fullscreen e --delay podem ser combinadas.",
+        "The --fullscreen and --delay options can be combined.",
+        "Las opciones --fullscreen y --delay se pueden combinar.",
+    ),
+    (
+        "atraso inválido: {v}",
+        "invalid delay: {v}",
+        "retraso no válido: {v}",
+    ),
+    (
+        "opção desconhecida: {opt}",
+        "unknown option: {opt}",
+        "opción desconocida: {opt}",
+    ),
 ];

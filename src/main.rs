@@ -45,15 +45,16 @@ fn main() -> eframe::Result<()> {
     mark("processo iniciou");
     let cli = match cli::parse(std::env::args().skip(1)) {
         Ok(c) => c,
-        Err(msg) => {
-            // --help também chega aqui: não é erro.
-            let ok = cli::is_info(&msg);
-            if ok {
+        Err(e) => {
+            // --help também chega aqui: não é erro. O idioma vem da configuração.
+            let _ = config::load();
+            let msg = e.render();
+            if e.is_info() {
                 println!("{msg}")
             } else {
                 eprintln!("recorte: {msg}")
             }
-            std::process::exit(if ok { 0 } else { 2 });
+            std::process::exit(if e.is_info() { 0 } else { 2 });
         }
     };
     match cli.mode {

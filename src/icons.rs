@@ -21,6 +21,8 @@ pub enum Icon {
     Undo,
     Redo,
     Save,
+    Pin,
+    OpenWith,
     Copy,
     Settings,
     Sliders,
@@ -132,6 +134,30 @@ pub fn paint(p: &Painter, icon: Icon, rect: Rect, color: Color32) {
             line(&[(12.0, 4.0), (12.0, 15.0)]);
             line(&[(7.0, 10.0), (12.0, 15.0), (17.0, 10.0)]);
             line(&[(4.0, 15.0), (4.0, 20.0), (20.0, 20.0), (20.0, 15.0)]);
+        }
+        Icon::Pin => {
+            // alfinete: cabeça, haste e ponta
+            closed(&[
+                (9.0, 3.5),
+                (15.0, 3.5),
+                (14.0, 11.0),
+                (17.5, 14.0),
+                (6.5, 14.0),
+                (10.0, 11.0),
+            ]);
+            line(&[(12.0, 14.0), (12.0, 21.0)]);
+        }
+        Icon::OpenWith => {
+            // caixa com seta saindo pelo canto
+            line(&[
+                (10.0, 5.0),
+                (5.0, 5.0),
+                (5.0, 19.0),
+                (19.0, 19.0),
+                (19.0, 14.0),
+            ]);
+            line(&[(13.0, 4.0), (20.0, 4.0), (20.0, 11.0)]);
+            line(&[(20.0, 4.0), (11.0, 13.0)]);
         }
         Icon::Settings => {
             p.circle_stroke(pt(12.0, 12.0), 3.2 * k, stroke);

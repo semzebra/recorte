@@ -184,6 +184,7 @@ impl App {
 
         let (mut do_copy, mut do_save, mut do_undo, mut do_redo, mut do_settings) =
             (false, false, false, false, false);
+        let (mut do_pin, mut do_open) = (false, false);
         let can_undo = !self.history.is_empty();
         let can_redo = !self.redo.is_empty();
         let show_swatch = options(self.tool).is_some_and(|o| o.color);
@@ -236,6 +237,12 @@ impl App {
                         do_save =
                             icon_button(ui, Icon::Save, false, true, t("Salvar arquivo  (Ctrl+S)"))
                                 .clicked();
+                        do_pin =
+                            icon_button(ui, Icon::Pin, false, true, t("Fixar na tela  (Ctrl+P)"))
+                                .clicked();
+                        do_open =
+                            icon_button(ui, Icon::OpenWith, false, true, t("Abrir com…  (Ctrl+O)"))
+                                .clicked();
                         do_settings =
                             icon_button(ui, Icon::Settings, false, true, t("Configurações"))
                                 .clicked();
@@ -257,6 +264,12 @@ impl App {
         }
         if do_save {
             self.do_save(ctx);
+        }
+        if do_pin {
+            self.do_pin(ctx);
+        }
+        if do_open {
+            self.do_open_with(ctx);
         }
         if do_settings {
             self.open_settings(ctx);

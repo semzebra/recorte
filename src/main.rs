@@ -8,6 +8,7 @@ mod cli;
 mod clip;
 mod config;
 mod demo;
+mod external;
 mod feedback;
 mod files;
 mod i18n;
@@ -15,6 +16,7 @@ mod icons;
 mod instance;
 mod monitors;
 mod notify;
+mod pin;
 mod post;
 mod selection;
 mod settings;
@@ -63,6 +65,19 @@ fn main() -> eframe::Result<()> {
             return Ok(());
         }
         cli::Mode::Settings => return settings::run(),
+        cli::Mode::OpenWith => {
+            if let Some(f) = &cli.file {
+                external::open_with(f);
+            }
+            return Ok(());
+        }
+        cli::Mode::Pin => {
+            let _ = config::load();
+            return match &cli.file {
+                Some(f) => pin::run(f),
+                None => Ok(()),
+            };
+        }
         cli::Mode::Capture => {}
     }
     // Já capturando? Ignora o segundo atalho em vez de abrir outro Recorte por cima.

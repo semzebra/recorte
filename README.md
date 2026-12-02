@@ -1,3 +1,5 @@
+<p align="center"><img src="packaging/recorte.svg" alt="Logo do Recorte" width="96"></p>
+
 # Recorte
 
 [![CI](https://github.com/valdecirdev/recorte/actions/workflows/ci.yml/badge.svg)](https://github.com/valdecirdev/recorte/actions/workflows/ci.yml)
@@ -19,6 +21,7 @@ _Editor sobre uma imagem de demonstração (`RECORTE_DEMO=1`)._
   marcador numerado e pixelar; linhas tracejadas ou pontilhadas; sombra; mover, apagar, desfazer e refazer.
 - **Depois de capturar:** copiar e/ou salvar (PNG, JPG ou WebP), com flash e som de obturador, notificação, miniatura e botões.
 - **Configurações** em janela própria, tema claro/escuro e atalhos globais no GNOME.
+- **Levar a captura adiante:** **fixar na tela** (janela flutuante, `Ctrl+P`) e **abrir com…** outro programa (`Ctrl+O`).
 - **Idiomas:** português (Brasil), inglês (EUA) e espanhol (Espanha), em Configurações > Geral. "Automático" segue o idioma do sistema.
 - **Wayland e X11:** no Wayland a captura vem do portal do sistema; no X11 a tela é lida direto do servidor.
 
@@ -118,7 +121,7 @@ ferramenta lembra a própria cor, espessura e estilo, que ficam no painel logo a
 
 Texto, números e traços aceitam **sombra**.
 
-Teclas: `Enter` ou `Ctrl+C` copia e sai · `Ctrl+S` salva · `Ctrl+Z` desfaz · `Ctrl+Shift+Z` ou
+Teclas: `Enter` ou `Ctrl+C` copia e sai · `Ctrl+S` salva · `Ctrl+P` fixa na tela · `Ctrl+O` abre em outro programa · `Ctrl+Z` desfaz · `Ctrl+Shift+Z` ou
 `Ctrl+Y` refaz · `Esc` cancela. Ao arrastar: `Espaço` move a seleção inteira · `Shift` mantém a
 proporção (quadrado, ou linhas em múltiplos de 45°).
 

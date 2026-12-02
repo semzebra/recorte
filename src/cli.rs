@@ -13,11 +13,17 @@ pub enum Mode {
     Settings,
     /// Processo filho, sem janela: segura o clipboard e mostra a notificação.
     Post,
+    /// Processo filho: escolhe com que programa abrir o arquivo (`--open-with ARQUIVO`).
+    OpenWith,
+    /// Processo filho: janela flutuante com a captura (`--pin ARQUIVO`).
+    Pin,
 }
 
-#[derive(Debug, PartialEq, Eq, Clone, Copy)]
+#[derive(Debug, PartialEq, Eq, Clone)]
 pub struct Cli {
     pub mode: Mode,
+    /// Arquivo de `--pin` e `--open-with`.
+    pub file: Option<std::path::PathBuf>,
     /// Captura toda a área de trabalho e age direto, sem selecionar região.
     pub fullscreen: bool,
     /// `None`: sem a opção. `Some(None)`: `--delay` sem número. `Some(Some(n))`: `--delay n`.
@@ -112,6 +118,7 @@ pub fn version() -> String {
 pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Cli, CliError> {
     let mut cli = Cli {
         mode: Mode::Capture,
+        file: None,
         fullscreen: false,
         delay: None,
     };
@@ -120,6 +127,18 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Cli, CliError> {
         match a.as_str() {
             "--settings" => cli.mode = Mode::Settings,
             "--post" => cli.mode = Mode::Post,
+            "--pin" | "--open-with" => {
+                cli.mode = if a == "--pin" {
+                    Mode::Pin
+                } else {
+                    Mode::OpenWith
+                };
+                cli.file = Some(
+                    it.next()
+                        .ok_or_else(|| CliError::Unknown(a.clone()))?
+                        .into(),
+                );
+            }
             "--fullscreen" | "--screen" => cli.fullscreen = true,
             "--delay" => {
                 // O número é opcional.
@@ -176,6 +195,7 @@ mod tests {
             c,
             Cli {
                 mode: Mode::Capture,
+                file: None,
                 fullscreen: false,
                 delay: None
             }
@@ -188,6 +208,15 @@ mod tests {
         assert_eq!(p(&["--post"]).unwrap().mode, Mode::Post);
         assert!(p(&["--fullscreen"]).unwrap().fullscreen);
         assert!(p(&["--screen"]).unwrap().fullscreen);
+    }
+
+    #[test]
+    fn child_modes_take_a_file() {
+        let c = p(&["--pin", "/tmp/a.png"]).unwrap();
+        assert_eq!((c.mode, c.file), (Mode::Pin, Some("/tmp/a.png".into())));
+        let c = p(&["--open-with", "b.png"]).unwrap();
+        assert_eq!(c.mode, Mode::OpenWith);
+        assert!(p(&["--pin"]).is_err(), "sem arquivo é erro de uso");
     }
 
     #[test]
@@ -247,6 +276,7 @@ mod tests {
     fn cli(d: Option<Option<u32>>) -> Cli {
         Cli {
             mode: Mode::Capture,
+            file: None,
             fullscreen: false,
             delay: d,
         }

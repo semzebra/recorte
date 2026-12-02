@@ -573,6 +573,32 @@ impl App {
         }
     }
 
+    /// Fixa a captura numa janela flutuante e fecha o editor.
+    fn do_pin(&mut self, ctx: &egui::Context) {
+        let Some(img) = self.export() else { return };
+        let sent = crate::external::save_temp(&img, "fixada")
+            .and_then(|p| crate::external::spawn_child("--pin", &p));
+        match sent {
+            Ok(()) => Self::close_all(ctx),
+            Err(e) => self.message = Some(e),
+        }
+    }
+
+    /// Abre a captura em outro programa (escolhido no seletor do sistema) e fecha o editor.
+    /// Com "salvar" ligado, o arquivo vai para a pasta das capturas; senão, para o cache.
+    fn do_open_with(&mut self, ctx: &egui::Context) {
+        let Some(img) = self.export() else { return };
+        let file = if self.cfg.after.save {
+            crate::files::save(&img, &self.cfg.files)
+        } else {
+            crate::external::save_temp(&img, "aberta")
+        };
+        match file.and_then(|p| crate::external::spawn_child("--open-with", &p)) {
+            Ok(()) => Self::close_all(ctx),
+            Err(e) => self.message = Some(e),
+        }
+    }
+
     /// Fecha o editor e abre a janela de configurações.
     fn open_settings(&mut self, ctx: &egui::Context) {
         if let Ok(exe) = std::env::current_exe() {
@@ -586,7 +612,7 @@ impl App {
         if self.editing.is_some() || self.closing.is_some() {
             return;
         }
-        let (esc, enter, copy, save, undo, redo, delete, key) = ctx.input(|i| {
+        let (esc, enter, copy, save, undo, redo, delete, key, pin, open) = ctx.input(|i| {
             let ctrl = i.modifiers.command;
             let shift = i.modifiers.shift;
             let copy_ev = i.events.iter().any(|e| matches!(e, egui::Event::Copy))
@@ -605,6 +631,8 @@ impl App {
                 ctrl && ((shift && i.key_pressed(egui::Key::Z)) || i.key_pressed(egui::Key::Y)),
                 i.key_pressed(egui::Key::Delete),
                 key,
+                ctrl && i.key_pressed(egui::Key::P),
+                ctrl && i.key_pressed(egui::Key::O),
             )
         });
         if esc {
@@ -613,6 +641,10 @@ impl App {
             self.do_primary(ctx);
         } else if save {
             self.do_save(ctx);
+        } else if pin {
+            self.do_pin(ctx);
+        } else if open {
+            self.do_open_with(ctx);
         } else if redo {
             self.redo_action();
         } else if undo {

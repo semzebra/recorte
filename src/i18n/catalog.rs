@@ -493,4 +493,24 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "unknown option: {opt}",
         "opción desconocida: {opt}",
     ),
+    (
+        "Fixar na tela  (Ctrl+P)",
+        "Pin to screen  (Ctrl+P)",
+        "Fijar en pantalla  (Ctrl+P)",
+    ),
+    (
+        "Abrir com…  (Ctrl+O)",
+        "Open with…  (Ctrl+O)",
+        "Abrir con…  (Ctrl+O)",
+    ),
+    (
+        "Fixar a captura na tela",
+        "Pin the capture on screen",
+        "Fijar la captura en pantalla",
+    ),
+    (
+        "Abrir em outro programa",
+        "Open in another program",
+        "Abrir en otro programa",
+    ),
 ];

@@ -158,8 +158,21 @@ fn command_path() -> String {
         .filter(|p| p.exists())
         .or_else(|| std::env::current_exe().ok())
     {
-        Some(p) => p.to_string_lossy().into_owned(),
+        Some(p) => shell_quote(&p.to_string_lossy()),
         None => "recorte".into(),
+    }
+}
+
+/// O GNOME separa o comando do atalho como um shell faria: um caminho com espaço (ou aspas)
+/// precisa ir entre aspas simples, senão vira dois argumentos.
+pub fn shell_quote(s: &str) -> String {
+    let safe = !s.is_empty()
+        && s.chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '/' | '.' | '_' | '-' | '+'));
+    if safe {
+        s.to_string()
+    } else {
+        format!("'{}'", s.replace('\'', "'\\''"))
     }
 }
 
@@ -377,5 +390,15 @@ mod tests {
             "o próprio atalho não conflita"
         );
         assert_eq!(find_conflict(Slot::Delay, "<Control>Print", &cur), None);
+    }
+
+    #[test]
+    fn command_paths_are_quoted_when_needed() {
+        assert_eq!(shell_quote("/usr/bin/recorte"), "/usr/bin/recorte");
+        assert_eq!(
+            shell_quote("/home/a b/.local/bin/recorte"),
+            "'/home/a b/.local/bin/recorte'"
+        );
+        assert_eq!(shell_quote("/home/o'k/recorte"), "'/home/o'\\''k/recorte'");
     }
 }

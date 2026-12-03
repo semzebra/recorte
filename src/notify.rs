@@ -85,9 +85,9 @@ mod linux {
     fn write_thumbnail(img: &RgbaImage) -> Option<PathBuf> {
         let (tw, th) = thumb_size(img.width(), img.height(), 360);
         let thumb = image::imageops::thumbnail(img, tw, th);
-        let dir = dirs::cache_dir()?.join("recorte");
-        std::fs::create_dir_all(&dir).ok()?;
-        let path = dir.join("preview.png");
+        let path = crate::external::private_cache_dir()
+            .ok()?
+            .join("preview.png");
         thumb.save(&path).ok()?;
         Some(path)
     }

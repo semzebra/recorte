@@ -22,11 +22,27 @@ impl Drop for Guard {
 }
 
 fn lock_path() -> PathBuf {
-    std::env::var_os("XDG_RUNTIME_DIR")
+    match std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .filter(|p| p.is_dir())
-        .unwrap_or_else(std::env::temp_dir)
-        .join("recorte-capture.lock")
+    {
+        Some(dir) => dir.join("recorte-capture.lock"),
+        // `/tmp` é de todos: o nome leva o usuário, para outro não criar a trava antes e
+        // impedir as capturas de quem não tem XDG_RUNTIME_DIR.
+        None => std::env::temp_dir().join(format!("recorte-capture-{}.lock", uid())),
+    }
+}
+
+/// Usuário do processo (dono de `/proc/self`).
+fn uid() -> u32 {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        if let Ok(m) = std::fs::metadata("/proc/self") {
+            return m.uid();
+        }
+    }
+    0
 }
 
 /// O PID dado é um Recorte em execução?

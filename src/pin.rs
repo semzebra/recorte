@@ -98,7 +98,8 @@ impl eframe::App for Pin {
     }
 }
 
-/// `recorte --pin ARQUIVO`. O arquivo é lido e apagado: é só um intermediário do editor.
+/// `recorte --pin ARQUIVO`. O temporário que o editor cria é apagado depois de lido; qualquer
+/// outro arquivo passado na linha de comando fica intacto.
 pub fn run(path: &Path) -> eframe::Result<()> {
     let img = match image::open(path) {
         Ok(i) => i.to_rgba8(),
@@ -107,7 +108,9 @@ pub fn run(path: &Path) -> eframe::Result<()> {
             std::process::exit(1);
         }
     };
-    let _ = std::fs::remove_file(path);
+    if crate::external::is_temp(path, "fixada") {
+        let _ = std::fs::remove_file(path);
+    }
     let (w, h) = (img.width() as f32, img.height() as f32);
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()

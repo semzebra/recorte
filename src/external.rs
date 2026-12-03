@@ -9,17 +9,47 @@
 use image::RgbaImage;
 use std::path::{Path, PathBuf};
 
-/// Pasta de arquivos temporários (`~/.cache/recorte`).
-pub fn cache_dir() -> PathBuf {
-    dirs::cache_dir()
-        .unwrap_or_else(std::env::temp_dir)
-        .join("recorte")
+/// Pasta de arquivos temporários (`~/.cache/recorte`). Sem pasta de cache do usuário não há
+/// lugar seguro: uma pasta comum em `/tmp` poderia ter sido criada por outro usuário.
+pub fn cache_dir() -> Option<PathBuf> {
+    Some(dirs::cache_dir()?.join("recorte"))
+}
+
+/// Cria (se preciso) a pasta de cache, acessível só pelo dono: as capturas podem ter dados
+/// sensíveis, e a pasta `~/.cache` nem sempre é fechada.
+pub fn private_cache_dir() -> Result<PathBuf, String> {
+    let dir = cache_dir().ok_or("sem pasta de cache do usuário")?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(dir)
+}
+
+/// O arquivo é um temporário nosso (`PREFIXO-*.png` direto na pasta de cache)?
+/// Só esses podem ser apagados por quem os recebe na linha de comando.
+pub fn is_temp(path: &Path, prefix: &str) -> bool {
+    let Some(dir) = cache_dir() else { return false };
+    let named = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .is_some_and(|n| n.starts_with(&format!("{prefix}-")) && n.ends_with(".png"));
+    let inside = match (
+        path.parent().map(std::fs::canonicalize),
+        std::fs::canonicalize(&dir),
+    ) {
+        (Some(Ok(p)), Ok(d)) => p == d,
+        _ => false,
+    };
+    named && inside
 }
 
 /// Grava a imagem como PNG na pasta de cache e devolve o caminho.
 pub fn save_temp(img: &RgbaImage, prefix: &str) -> Result<PathBuf, String> {
-    let dir = cache_dir();
-    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let dir = private_cache_dir()?;
     let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S-%3f");
     let path = dir.join(format!("{prefix}-{stamp}.png"));
     img.save_with_format(&path, image::ImageFormat::Png)
@@ -29,7 +59,7 @@ pub fn save_temp(img: &RgbaImage, prefix: &str) -> Result<PathBuf, String> {
 
 /// Apaga capturas temporárias com mais de um dia (o programa externo pode ter ficado com elas).
 pub fn clean_old() {
-    let Ok(rd) = std::fs::read_dir(cache_dir()) else {
+    let Some(Ok(rd)) = cache_dir().map(std::fs::read_dir) else {
         return;
     };
     let limit = std::time::Duration::from_secs(24 * 3600);
@@ -115,12 +145,33 @@ mod tests {
     #[test]
     fn only_our_old_files_are_cleaned() {
         // clean_old só olha "aberta-*.png"; arquivos de outro nome nunca são tocados.
-        let dir = cache_dir();
-        std::fs::create_dir_all(&dir).unwrap();
+        let dir = private_cache_dir().unwrap();
         let other = dir.join(format!("naomexer-{}.png", std::process::id()));
         std::fs::write(&other, b"x").unwrap();
         clean_old();
         assert!(other.exists());
         let _ = std::fs::remove_file(other);
+    }
+
+    #[test]
+    fn only_our_temp_files_count_as_temp() {
+        let img = RgbaImage::from_pixel(1, 1, image::Rgba([0, 0, 0, 255]));
+        let ours = save_temp(&img, "fixada").unwrap();
+        assert!(is_temp(&ours, "fixada"));
+        assert!(!is_temp(&ours, "aberta"), "prefixo errado");
+        // Mesmo nome fora da pasta de cache: não é nosso.
+        let outside = std::env::temp_dir().join(ours.file_name().unwrap());
+        assert!(!is_temp(&outside, "fixada"));
+        assert!(!is_temp(Path::new("/etc/passwd"), "fixada"));
+        let _ = std::fs::remove_file(ours);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cache_dir_is_private() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = private_cache_dir().unwrap();
+        let mode = std::fs::metadata(dir).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o700);
     }
 }

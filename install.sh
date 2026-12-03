@@ -39,33 +39,18 @@ print(repr(items))
 PY
 }
 
-# Versões anteriores se chamavam "dprint": remove o que sobrou delas.
-migrate_from_dprint() {
-  rm -f "$BIN_DIR/dprint" "$APPS_DIR/dprint.desktop" "$ICON_DIR/dprint.svg"
-  if have_gnome; then
-    local old="$MK_BASE/dprint/" list
-    list=$(gsettings get "$MK_SCHEMA" custom-keybindings)
-    if [[ "$list" == *"$old"* ]]; then
-      gsettings set "$MK_SCHEMA" custom-keybindings "$(list_op "$list" remove "$old")"
-      gsettings reset-recursively "$MK_SCHEMA.custom-keybinding:$old" 2>/dev/null || true
-    fi
-  fi
-  # O backup do atalho original do GNOME continua valendo.
-  if [ -f "$HOME/.config/dprint/show-screenshot-ui.backup" ]; then
-    mkdir -p "$BACKUP_DIR"
-    [ -f "$BACKUP" ] || mv "$HOME/.config/dprint/show-screenshot-ui.backup" "$BACKUP"
-    rmdir "$HOME/.config/dprint" 2>/dev/null || true
-  fi
-}
+# Caminho entre aspas simples, para o GNOME (que separa o comando como um shell) não quebrar
+# em espaços. Uma aspa simples no caminho vira '\''.
+shquote() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 
 install_files() {
   command -v cargo >/dev/null || { echo "cargo não encontrado: instale o Rust (https://rustup.rs)"; exit 1; }
   cargo build --release
-  migrate_from_dprint
   install -Dm755 "target/release/$APP" "$BIN_DIR/$APP"
   install -Dm644 "packaging/$APP.svg" "$ICON_DIR/$APP.svg"
   mkdir -p "$APPS_DIR"
-  sed -e "s|^Exec=recorte |Exec=$BIN_DIR/$APP |" -e "s|^Exec=recorte$|Exec=$BIN_DIR/$APP|" "packaging/$APP.desktop" > "$APPS_DIR/$APP.desktop"
+  # Entre aspas duplas: a especificação do .desktop exige isso para caminhos com espaço.
+  sed -e "s|^Exec=recorte |Exec=\"$BIN_DIR/$APP\" |" -e "s|^Exec=recorte$|Exec=\"$BIN_DIR/$APP\"|" "packaging/$APP.desktop" > "$APPS_DIR/$APP.desktop"
   command -v update-desktop-database >/dev/null && update-desktop-database "$APPS_DIR" || true
   command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -q -t "$HOME/.local/share/icons/hicolor" 2>/dev/null || true
   echo "Instalado em $BIN_DIR/$APP"
@@ -83,7 +68,7 @@ set_shortcut() {
   gsettings set "$MK_SCHEMA" custom-keybindings "$(list_op "$list" add "$MK_PATH")"
   local k="$MK_SCHEMA.custom-keybinding:$MK_PATH"
   gsettings set "$k" name 'Recorte'
-  gsettings set "$k" command "$BIN_DIR/$APP"
+  gsettings set "$k" command "$(shquote "$BIN_DIR/$APP")"
   gsettings set "$k" binding 'Print'
   echo "Atalho: Print abre o Recorte (o valor antigo do GNOME ficou em $BACKUP)"
 }

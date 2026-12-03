@@ -36,8 +36,8 @@ section { padding: 56px 0; }
 
 /* Cabeçalho */
 .top { position: sticky; top: 0; z-index: 10; background: rgba(14, 14, 18, 0.85); backdrop-filter: blur(8px); border-bottom: 1px solid transparent; }
-.bar { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; }
-.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--title); font-weight: 600; font-size: 1.1rem; }
+.bar { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; }
+.brand { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; font-family: var(--title); font-weight: 600; font-size: 1.3rem; }
 .bar nav { display: flex; align-items: center; gap: 22px; font-size: 0.9rem; color: var(--muted); }
 .bar nav a { text-decoration: none; }
 .bar nav a:hover { color: var(--text); }
@@ -55,10 +55,20 @@ section { padding: 56px 0; }
 /* Herói */
 .hero { text-align: center; padding-top: 64px; }
 .hero .actions { justify-content: center; }
-.pill { display: inline-block; margin: 0 0 22px; padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 0.78rem; }
+.pill-wrap { position: relative; display: inline-block; margin: 0 0 22px; }
+.pill { display: inline-block; padding: 4px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--muted); font-size: 0.78rem; }
 .lead { max-width: 56ch; margin: 22px auto 0; color: var(--muted); font-size: 1.1rem; }
 .shot { margin: 56px 0 0; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--surface); box-shadow: 0 30px 80px rgba(124, 92, 255, 0.16); }
 .shot img { display: block; width: 100%; border-radius: 10px; }
+
+/* Marcas de anotação, como as do editor */
+.loop { position: absolute; left: -14px; right: -14px; top: -9px; bottom: -9px; width: calc(100% + 28px); height: calc(100% + 18px); overflow: visible; fill: none; stroke: #ff4d6d; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 1; animation: draw 0.9s 0.3s ease-out both; }
+.pointer { position: relative; display: inline-block; }
+.arrow { position: absolute; right: calc(100% + 4px); top: -30px; width: 84px; height: 52px; overflow: visible; fill: none; stroke: #ffd60a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: draw 0.8s 1.2s ease-out both; }
+.arrow .head { animation: draw 0.3s 1.9s ease-out both; }
+.hl { color: inherit; background: linear-gradient(transparent 52%, rgba(255, 214, 10, 0.38) 52% 92%, transparent 92%) no-repeat; background-size: 0% 100%; padding: 0 3px; margin: 0 -3px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; animation: mark 0.8s 0.9s ease-out forwards; }
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes mark { to { background-size: 100% 100%; } }
 
 /* Cartões */
 .grid { display: grid; gap: 16px; grid-template-columns: repeat(2, 1fr); }
@@ -102,4 +112,9 @@ p code { background: var(--bg); padding: 1px 6px; border-radius: 5px; }
   .keys, .band { padding: 26px; }
   section { padding: 40px 0; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (max-width: 900px) { .arrow { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .loop, .arrow, .arrow .head { animation: none; stroke-dashoffset: 0; }
+  .hl { animation: none; background-size: 100% 100%; }
+}

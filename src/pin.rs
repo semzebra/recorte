@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Valdecir Junior
 
-//! Captura fixada na tela: uma janelinha sem borda, sempre por cima, que dá para arrastar
-//! (botão esquerdo), ampliar (roda do mouse) e fechar (Esc, botão direito ou duplo clique).
+//! Captura fixada na tela: uma janela comum, com moldura, que dá para mover (barra de título),
+//! redimensionar (a imagem se ajusta mantendo a proporção), ampliar (roda do mouse) e fechar
+//! (botão da barra ou Esc).
 //!
 //! Roda como processo próprio (`recorte --pin ARQUIVO`), então sobrevive ao editor.
 //! No GNOME com Wayland o sistema ignora "sempre por cima"; use o menu da janela (Alt+Espaço).
@@ -19,19 +20,29 @@ pub fn zoom_after(zoom: f32, scroll: f32) -> f32 {
     (zoom * (scroll * 0.0025).exp()).clamp(MIN_ZOOM, MAX_ZOOM)
 }
 
+/// Maior tamanho com a proporção de `img` que cabe em `avail`.
+pub fn fit(avail: egui::Vec2, img: egui::Vec2) -> egui::Vec2 {
+    if img.x <= 0.0 || img.y <= 0.0 || avail.x <= 0.0 || avail.y <= 0.0 {
+        return egui::Vec2::ZERO;
+    }
+    img * (avail.x / img.x).min(avail.y / img.y)
+}
+
 struct Pin {
     img: RgbaImage,
     tex: Option<egui::TextureHandle>,
+    /// Escala atual da imagem na janela (1.0 = tamanho original).
     zoom: f32,
-    /// Tamanho da janela que já pedimos (para só repetir o pedido quando muda).
-    asked: Option<egui::Vec2>,
+    /// Já pedimos o tamanho inicial? Ele depende da escala da tela, só conhecida no 1º quadro.
+    sized: bool,
 }
 
 impl Pin {
-    fn logical_size(&self, ppp: f32) -> egui::Vec2 {
+    /// Tamanho original da imagem em pontos.
+    fn natural(&self, ppp: f32) -> egui::Vec2 {
         egui::vec2(
-            self.img.width() as f32 / ppp * self.zoom,
-            self.img.height() as f32 / ppp * self.zoom,
+            self.img.width() as f32 / ppp,
+            self.img.height() as f32 / ppp,
         )
     }
 }
@@ -58,40 +69,31 @@ impl eframe::App for Pin {
         if esc {
             ctx.send_viewport_cmd(egui::ViewportCommand::Close);
         }
-        if scroll != 0.0 && !ctrl {
+        let natural = self.natural(ctx.pixels_per_point());
+        if !self.sized {
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(natural));
+            self.sized = true;
+        } else if scroll != 0.0 && !ctrl {
+            // A roda muda o tamanho da janela, a partir do tamanho que ela tem agora.
             self.zoom = zoom_after(self.zoom, scroll);
-        }
-        // O tamanho em pontos depende da escala da tela: ajusta no primeiro quadro e no zoom.
-        let want = self.logical_size(ctx.pixels_per_point());
-        if self.asked != Some(want) {
-            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(want));
-            self.asked = Some(want);
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(natural * self.zoom));
         }
 
         egui::CentralPanel::default()
-            .frame(egui::Frame::NONE)
+            .frame(egui::Frame::NONE.fill(egui::Color32::from_rgb(14, 14, 18)))
             .show(ui, |ui| {
-                let rect = ui.max_rect();
-                let resp = ui.allocate_rect(rect, egui::Sense::click_and_drag());
+                let avail = ui.max_rect();
+                let size = fit(avail.size(), natural);
+                if natural.x > 0.0 && size.x > 0.0 {
+                    self.zoom = size.x / natural.x;
+                }
+                let rect = egui::Rect::from_center_size(avail.center(), size);
                 ui.painter().image(
                     tex_id,
                     rect,
                     egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
                     egui::Color32::WHITE,
                 );
-                ui.painter().rect_stroke(
-                    rect,
-                    0.0,
-                    egui::Stroke::new(1.0, egui::Color32::from_rgb(124, 92, 255)),
-                    egui::StrokeKind::Inside,
-                );
-                if resp.drag_started_by(egui::PointerButton::Primary) {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::StartDrag);
-                }
-                if resp.secondary_clicked() || resp.double_clicked() {
-                    ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-                }
-                resp.on_hover_cursor(egui::CursorIcon::Grab);
             });
     }
 }
@@ -111,8 +113,9 @@ pub fn run(path: &Path) -> eframe::Result<()> {
         viewport: egui::ViewportBuilder::default()
             .with_title("Recorte")
             .with_app_id("recorte-pin")
-            .with_decorations(false)
             .with_always_on_top()
+            .with_resizable(true)
+            .with_min_inner_size([120.0, 80.0])
             .with_inner_size([w, h]),
         ..Default::default()
     };
@@ -124,7 +127,7 @@ pub fn run(path: &Path) -> eframe::Result<()> {
                 img,
                 tex: None,
                 zoom: 1.0,
-                asked: None,
+                sized: false,
             }))
         }),
     )
@@ -141,5 +144,13 @@ mod tests {
         assert_eq!(zoom_after(1.0, 0.0), 1.0);
         assert_eq!(zoom_after(3.9, 10_000.0), MAX_ZOOM);
         assert_eq!(zoom_after(0.2, -10_000.0), MIN_ZOOM);
+    }
+
+    #[test]
+    fn fit_keeps_aspect_ratio() {
+        let img = egui::vec2(200.0, 100.0);
+        assert_eq!(fit(egui::vec2(400.0, 400.0), img), egui::vec2(400.0, 200.0));
+        assert_eq!(fit(egui::vec2(100.0, 400.0), img), egui::vec2(100.0, 50.0));
+        assert_eq!(fit(egui::vec2(0.0, 400.0), img), egui::Vec2::ZERO);
     }
 }

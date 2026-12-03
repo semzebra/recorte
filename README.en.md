@@ -140,8 +140,8 @@ in another program · `Ctrl+Z` undoes · `Ctrl+Shift+Z` or `Ctrl+Y` redoes · `E
 dragging: `Space` moves the whole selection · `Shift` keeps proportions (square, or lines in
 multiples of 45°).
 
-**Pinned captures** are borderless floating windows: drag to move, scroll to zoom, `Esc`, right-click
-or double-click to close. On GNOME with Wayland the system ignores "always on top"; use the window
+**Pinned captures** open in a regular window with a title bar: move it, resize it (the image fits the
+window and keeps its proportions), scroll to zoom, and close it with `Esc` or the title bar button. On GNOME with Wayland the system ignores "always on top"; use the window
 menu (Alt+Space > Always on Top).
 
 ## Settings

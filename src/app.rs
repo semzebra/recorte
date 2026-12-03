@@ -927,7 +927,7 @@ impl App {
                         {
                             self.sel = None;
                         } else if self.sel.is_some() {
-                            self.tool = Tool::Arrow;
+                            self.tool = Tool::Select;
                             quick = !self.cfg.after.open_editor;
                         }
                     }

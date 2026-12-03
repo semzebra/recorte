@@ -2,7 +2,7 @@
 
 # Recorte
 
-[![CI](https://github.com/valdecirdev/recorte/actions/workflows/ci.yml/badge.svg)](https://github.com/valdecirdev/recorte/actions/workflows/ci.yml)
+[![CI](https://github.com/semzebra/recorte/actions/workflows/ci.yml/badge.svg)](https://github.com/semzebra/recorte/actions/workflows/ci.yml)
 [![Licença: GPL-3.0-or-later](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 **Português** · [English](README.en.md)
@@ -35,7 +35,7 @@ _Editor sobre uma imagem de demonstração (`RECORTE_DEMO=1`)._
 
 ### Pacote .deb (Debian, Ubuntu, Mint)
 
-Baixe o `.deb` na página de [Releases](https://github.com/valdecirdev/recorte/releases) e instale:
+Baixe o `.deb` na página de [Releases](https://github.com/semzebra/recorte/releases) e instale:
 
 ```bash
 sudo apt install ./recorte_*_amd64.deb
@@ -50,7 +50,7 @@ configurações de teclado do sistema, com o comando `recorte` (ou `recorte --fu
 Precisa do [Rust](https://rustup.rs) 1.85 ou mais novo.
 
 ```bash
-git clone https://github.com/valdecirdev/recorte.git
+git clone https://github.com/semzebra/recorte.git
 cd recorte
 ./install.sh --shortcut    # compila, instala em ~/.local/bin e liga a tecla Print (GNOME)
 ```
@@ -75,7 +75,7 @@ cargo install cargo-deb --locked
 | Windows | ainda não suportado |
 
 Os atalhos globais configurados pelo Recorte só existem para o GNOME; nos demais ambientes o atalho
-é criado à mão (veja acima). Relatos de teste em outros ambientes são bem-vindos nas [issues](https://github.com/valdecirdev/recorte/issues).
+é criado à mão (veja acima). Relatos de teste em outros ambientes são bem-vindos nas [issues](https://github.com/semzebra/recorte/issues).
 
 ## Modos de captura
 

@@ -2,7 +2,7 @@
 
 # Recorte
 
-[![CI](https://github.com/valdecirdev/recorte/actions/workflows/ci.yml/badge.svg)](https://github.com/valdecirdev/recorte/actions/workflows/ci.yml)
+[![CI](https://github.com/semzebra/recorte/actions/workflows/ci.yml/badge.svg)](https://github.com/semzebra/recorte/actions/workflows/ci.yml)
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 [Português](README.md) · **English**
@@ -39,7 +39,7 @@ _Editor over a demo image (`RECORTE_DEMO=1`)._
 
 ### .deb package (Debian, Ubuntu, Mint)
 
-Download the `.deb` from the [Releases](https://github.com/valdecirdev/recorte/releases) page and install it:
+Download the `.deb` from the [Releases](https://github.com/semzebra/recorte/releases) page and install it:
 
 ```bash
 sudo apt install ./recorte_*_amd64.deb
@@ -54,7 +54,7 @@ system's keyboard settings with the command `recorte` (or `recorte --fullscreen`
 You need [Rust](https://rustup.rs) 1.85 or newer.
 
 ```bash
-git clone https://github.com/valdecirdev/recorte.git
+git clone https://github.com/semzebra/recorte.git
 cd recorte
 ./install.sh --shortcut    # builds, installs to ~/.local/bin and binds Print (GNOME)
 ```
@@ -82,7 +82,7 @@ cargo install cargo-deb --locked
 
 The global shortcuts that Recorte configures exist only for GNOME; on other desktops you create the
 shortcut by hand (see above). Test reports from other environments are welcome in the
-[issues](https://github.com/valdecirdev/recorte/issues).
+[issues](https://github.com/semzebra/recorte/issues).
 
 ## Capture modes
 

@@ -6,6 +6,7 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 ## [Não lançado]
 
 ### Alterado
+- **Fixar na tela** agora abre uma janela comum, com barra de título, que dá para mover e redimensionar. A imagem se ajusta à janela mantendo a proporção; a roda do mouse continua ampliando e reduzindo. Esc ou o botão da barra fecham (o botão direito e o duplo clique na imagem deixaram de fechar).
 - Depois de selecionar a área, o editor começa na ferramenta **Mover** (antes, na seta). Dá para reposicionar e redimensionar a seleção antes de escolher uma ferramenta.
 
 ## [0.2.0] - 2026-12-02

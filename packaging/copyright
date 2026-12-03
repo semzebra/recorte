@@ -1,7 +1,7 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: recorte
 Upstream-Contact: Valdecir Junior <valdecir.junior@outlook.com>
-Source: https://github.com/valdecirdev/recorte
+Source: https://github.com/semzebra/recorte
 
 Files: *
 Copyright: 2026 Valdecir Junior

@@ -37,7 +37,7 @@ const PAGES: [(Page, Icon, &str); 6] = [
     (Page::Advanced, Icon::Code, n("Avançado")),
 ];
 
-const REPO_URL: &str = "https://github.com/valdecirdev/recorte";
+const REPO_URL: &str = "https://github.com/semzebra/recorte";
 
 /// Atalhos globais sugeridos (formato do GNOME).
 const PRESETS: [&str; 6] = [

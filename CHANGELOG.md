@@ -3,6 +3,11 @@
 Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
+## [Não lançado]
+
+### Alterado
+- Depois de selecionar a área, o editor começa na ferramenta **Mover** (antes, na seta). Dá para reposicionar e redimensionar a seleção antes de escolher uma ferramenta.
+
 ## [0.2.0] - 2026-12-02
 
 Fecha o conjunto de funcionalidades da série 0.x por enquanto: a próxima fase é validação, aprimoramento e correções.

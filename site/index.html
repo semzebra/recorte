@@ -19,7 +19,7 @@
 <header class="top">
   <div class="wrap bar">
     <a class="brand" href="#" aria-label="Recorte, início">
-      <img src="logo.svg" alt="" width="28" height="28"> recorte
+      <img src="logo.svg" alt="" width="44" height="44"> recorte
     </a>
     <nav aria-label="Principal">
       <a href="#recursos">Recursos</a>
@@ -33,12 +33,17 @@
 
 <main>
   <section class="hero wrap">
-    <p class="pill">Código aberto · GPL-3.0</p>
+    <p class="pill-wrap"><span class="pill">Código aberto · GPL-3.0</span>
+      <svg class="loop" viewBox="0 0 220 56" aria-hidden="true" preserveAspectRatio="none"><path pathLength="1" d="M18 30C14 12 70 4 112 5c46 1 100 6 102 24 2 19-60 25-104 24C60 52 6 48 8 28c1-13 22-20 52-24"/></svg>
+    </p>
     <h1>Abre quando você precisa.<br>Fecha quando termina.</h1>
     <p class="lead">O Recorte captura a tela e abre o editor na hora, para você desenhar por cima.
-      Depois de copiar ou salvar, ele fecha. Não deixa processo rodando nem ícone na bandeja.</p>
+      Depois de copiar ou salvar, ele fecha. <mark class="hl">Não deixa processo rodando nem ícone na bandeja.</mark></p>
     <p class="actions">
-      <a class="btn" href="https://github.com/semzebra/recorte/releases/latest">Baixar <span data-versao>a última versão</span></a>
+      <span class="pointer">
+        <svg class="arrow" viewBox="0 0 96 60" aria-hidden="true"><path pathLength="1" d="M4 6C34 -2 66 8 84 40"/><path pathLength="1" class="head" d="M68 38 85 43 90 26"/></svg>
+        <a class="btn" href="https://github.com/semzebra/recorte/releases/latest">Baixar <span data-versao>a última versão</span></a>
+      </span>
       <a class="btn ghost" href="https://github.com/semzebra/recorte">Ver no GitHub</a>
     </p>
     <p class="muted small">Para Linux. Pacote .deb de cerca de 4 MB, ou a partir do código-fonte.</p>

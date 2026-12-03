@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recorte — captura de tela com editor de anotações</title>
+<meta name="description" content="Recorte é uma captura de tela leve para Linux, escrita em Rust, com editor de anotações. Executável único, sem processo em segundo plano. Software livre (GPL-3.0).">
+<meta property="og:title" content="Recorte">
+<meta property="og:description" content="Capture, anote e envie. Captura de tela leve para Linux, com editor de anotações.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://recorte.semzebra.com.br/">
+<meta property="og:image" content="https://recorte.semzebra.com.br/img/editor.png">
+<meta name="theme-color" content="#0e0e12">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#" aria-label="Recorte, início">
+      <img src="logo.svg" alt="" width="28" height="28"> recorte
+    </a>
+    <nav aria-label="Principal">
+      <a href="#recursos">Recursos</a>
+      <a href="#teclado">Teclado</a>
+      <a href="#instalar">Instalar</a>
+      <a href="https://github.com/semzebra/recorte">Código aberto</a>
+      <a class="btn small" href="https://github.com/semzebra/recorte/releases/latest">Baixar</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <p class="pill">Código aberto · GPL-3.0</p>
+    <h1>Capture, anote e envie.<br>Sem tirar a mão do teclado.</h1>
+    <p class="lead">Recorte é uma ferramenta de captura de tela com editor de anotações embutido.
+      Selecione, desenhe por cima, copie. Tudo na mesma tela.</p>
+    <p class="actions">
+      <a class="btn" href="https://github.com/semzebra/recorte/releases/latest">Baixar <span data-versao>a última versão</span></a>
+      <a class="btn ghost" href="https://github.com/semzebra/recorte">Ver no GitHub</a>
+    </p>
+    <p class="muted small">Linux · Debian, Ubuntu e Mint (.deb) ou a partir do código-fonte</p>
+
+    <figure class="shot">
+      <img src="img/editor.png" width="1100" alt="Editor do Recorte com barra de ferramentas, seta, marcadores numerados e elipse tracejada sobre uma captura">
+    </figure>
+  </section>
+
+  <section id="recursos" class="wrap">
+    <h2>Tudo o que a captura precisa</h2>
+    <p class="sub">Poucas ferramentas, bem posicionadas, e nada entre você e o resultado.</p>
+    <div class="grid">
+      <article class="card">
+        <span class="ico" aria-hidden="true">⛶</span>
+        <h3>Região ou tela inteira</h3>
+        <p>Selecione a área na tela, ou capture o monitor inteiro com um comando. Funciona com vários monitores e aceita um atraso antes de capturar.</p>
+      </article>
+      <article class="card">
+        <span class="ico" aria-hidden="true">↗</span>
+        <h3>Anotações que se explicam</h3>
+        <p>Setas, retângulos, círculos, lápis, texto, marca-texto e marcadores numerados para explicar passo a passo.</p>
+      </article>
+      <article class="card">
+        <span class="ico" aria-hidden="true">▦</span>
+        <h3>Pixelar dados sensíveis</h3>
+        <p>Cubra e-mails, tokens e nomes antes de compartilhar, direto no editor.</p>
+      </article>
+      <article class="card">
+        <span class="ico" aria-hidden="true">⌕</span>
+        <h3>Lupa de pixels e cor</h3>
+        <p>Veja a cor em hexadecimal e as coordenadas exatas enquanto ajusta a seleção.</p>
+      </article>
+      <article class="card">
+        <span class="ico" aria-hidden="true">📌</span>
+        <h3>Fixar e abrir com…</h3>
+        <p>Deixe a captura flutuando sobre as outras janelas, ou abra em outro programa de sua escolha.</p>
+      </article>
+      <article class="card">
+        <span class="ico" aria-hidden="true">⚙</span>
+        <h3>Configure do seu jeito</h3>
+        <p>Pasta, nome do arquivo, formato (PNG, JPG ou WebP), tema claro ou escuro, cores e atalhos.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="wrap why">
+    <h2>Leve de verdade</h2>
+    <div class="grid three">
+      <article class="card plain">
+        <h3>Um executável só</h3>
+        <p>Sem bibliotecas de desenvolvimento para instalar. Baixe, instale e use.</p>
+      </article>
+      <article class="card plain">
+        <h3>Nada fica rodando</h3>
+        <p>O Recorte abre quando você chama e fecha quando termina. Não há processo em segundo plano.</p>
+      </article>
+      <article class="card plain">
+        <h3>Wayland e X11</h3>
+        <p>No Wayland usa o portal do sistema. No X11 lê a tela direto do servidor.</p>
+      </article>
+      <article class="card plain">
+        <h3>Em três idiomas</h3>
+        <p>Português (Brasil), inglês e espanhol. O modo automático segue o idioma do sistema.</p>
+      </article>
+    </div>
+  </section>
+
+  <section id="teclado" class="wrap keys">
+    <div>
+      <h2>Do atalho ao arquivo em um segundo</h2>
+      <p class="sub">Ligue a tecla Print ao Recorte e faça tudo pelo teclado. No GNOME, o próprio app configura o atalho.</p>
+    </div>
+    <dl>
+      <div><dt><kbd>Print</kbd></dt><dd>captura uma região</dd></div>
+      <div><dt><kbd>Enter</kbd></dt><dd>copia e fecha</dd></div>
+      <div><dt><kbd>Ctrl</kbd><kbd>S</kbd></dt><dd>salva como arquivo</dd></div>
+      <div><dt><kbd>Ctrl</kbd><kbd>P</kbd></dt><dd>fixa na tela</dd></div>
+      <div><dt><kbd>Shift</kbd></dt><dd>mantém a proporção</dd></div>
+      <div><dt><kbd>Esc</kbd></dt><dd>cancela</dd></div>
+    </dl>
+  </section>
+
+  <section id="instalar" class="wrap install">
+    <h2>Instalar</h2>
+    <div class="grid two">
+      <div class="card plain">
+        <h3>Pacote .deb</h3>
+        <p>Debian, Ubuntu e Mint. Baixe o <code>.deb</code> em <a href="https://github.com/semzebra/recorte/releases/latest">Releases</a> e instale:</p>
+        <pre><code>sudo apt install ./recorte_*_amd64.deb</code></pre>
+      </div>
+      <div class="card plain">
+        <h3>Pelo código-fonte</h3>
+        <p>Precisa do <a href="https://rustup.rs">Rust</a> 1.85 ou mais novo:</p>
+        <pre><code>git clone https://github.com/semzebra/recorte.git
+cd recorte
+./install.sh --shortcut</code></pre>
+      </div>
+    </div>
+    <p class="note">Testado no Debian 12 com GNOME e Wayland. A captura em X11 e a instalação no Ubuntu e no Mint estão implementadas, mas ainda não foram validadas em máquinas reais. Se você testar, <a href="https://github.com/semzebra/recorte/issues">conte como foi</a>. Windows ainda não é suportado.</p>
+  </section>
+
+  <section class="wrap free">
+    <div class="band">
+      <h2>Livre de verdade</h2>
+      <p>Recorte é software livre sob a licença GPL-3.0-or-later. Use, estude, modifique e compartilhe. O código está aberto no GitHub e contribuições são bem-vindas.</p>
+      <p class="actions">
+        <a class="btn light" href="https://github.com/semzebra/recorte/releases/latest">Baixar <span data-versao>a última versão</span></a>
+        <a class="btn ghost" href="https://github.com/semzebra/recorte">Código-fonte</a>
+        <a class="btn ghost" href="https://github.com/semzebra/recorte/blob/main/CONTRIBUTING.md">Como contribuir</a>
+      </p>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span><img src="logo.svg" alt="" width="18" height="18"> Um projeto da <a href="https://github.com/semzebra">Sem Zebra</a> · <a href="https://github.com/semzebra/recorte/blob/main/README.en.md">English</a></span>
+  <span>GPL-3.0-or-later · © 2026 Valdecir Junior</span>
+</footer>
+
+<script>
+// Mostra o número da última versão. Se a consulta falhar, o texto fixo permanece.
+fetch("https://api.github.com/repos/semzebra/recorte/releases/latest")
+  .then(function (r) { return r.ok ? r.json() : null; })
+  .then(function (j) {
+    if (!j || !j.tag_name) return;
+    document.querySelectorAll("[data-versao]").forEach(function (el) {
+      el.textContent = j.tag_name;
+    });
+  })
+  .catch(function () {});
+</script>
+</body>
+</html>

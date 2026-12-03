@@ -133,6 +133,9 @@ fn main() -> eframe::Result<()> {
             shot.height()
         );
     }
+    // Um monitor só, cobrindo a captura toda: usa a própria imagem, sem copiar.
+    let whole = crops.len() == 1 && crops[0] == [0, 0, shot.width(), shot.height()];
+    let mut shot = Some(shot);
     let pieces: Vec<(RgbaImage, Option<[f32; 4]>)> = crops
         .iter()
         .enumerate()
@@ -140,10 +143,13 @@ fn main() -> eframe::Result<()> {
             let logical = mons
                 .get(i)
                 .map(|m| [m.x as f32, m.y as f32, m.w as f32, m.h as f32]);
-            (
-                image::imageops::crop_imm(&shot, *x, *y, *w, *h).to_image(),
-                logical,
-            )
+            let img = if whole {
+                shot.take().expect("captura")
+            } else {
+                let src = shot.as_ref().expect("captura");
+                image::imageops::crop_imm(src, *x, *y, *w, *h).to_image()
+            };
+            (img, logical)
         })
         .collect();
     drop(shot);

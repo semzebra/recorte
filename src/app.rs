@@ -51,10 +51,19 @@ pub fn window_builder(monitor: usize) -> egui::ViewportBuilder {
 /// Um monitor: o recorte da captura, a versão com pixelados e a textura na GPU.
 struct Screen {
     original: RgbaImage,
-    baked: RgbaImage,
+    /// Cópia com os pixelados aplicados. Só existe enquanto houver algum: sem eles, a base é
+    /// a própria `original` (poupa uma cópia da tela inteira por monitor).
+    baked: Option<RgbaImage>,
     tex: egui::TextureHandle,
     /// Posição e tamanho lógicos do monitor [x, y, w, h], para casar janela e monitor.
     logical: Option<[f32; 4]>,
+}
+
+impl Screen {
+    /// Imagem sobre a qual as anotações são desenhadas.
+    fn base(&self) -> &RgbaImage {
+        self.baked.as_ref().unwrap_or(&self.original)
+    }
 }
 
 /// O que o mouse está fazendo enquanto o botão está apertado.
@@ -240,7 +249,7 @@ impl App {
                     color_image(&img),
                     egui::TextureOptions::LINEAR,
                 ),
-                baked: img.clone(),
+                baked: None,
                 original: img,
                 logical,
             })
@@ -359,9 +368,10 @@ impl App {
 
     fn reset_screen(&mut self, i: usize) {
         let s = &mut self.screens[i];
-        s.baked = s.original.clone();
-        s.tex
-            .set(color_image(&s.baked), egui::TextureOptions::LINEAR);
+        if s.baked.take().is_some() {
+            s.tex
+                .set(color_image(&s.original), egui::TextureOptions::LINEAR);
+        }
     }
 
     /// Passa a seleção para o monitor `m`, descartando o trabalho do anterior.
@@ -381,10 +391,14 @@ impl App {
 
     fn rebake(&mut self) {
         let Some(a) = self.active else { return };
+        let has_pixelate = self
+            .annots
+            .iter()
+            .any(|x| matches!(x.shape, Shape::Pixelate(..)));
         let s = &mut self.screens[a];
-        s.baked = annot::bake(&s.original, &self.annots);
+        s.baked = has_pixelate.then(|| annot::bake(&s.original, &self.annots));
         s.tex
-            .set(color_image(&s.baked), egui::TextureOptions::LINEAR);
+            .set(color_image(s.base()), egui::TextureOptions::LINEAR);
     }
 
     fn style(&self) -> Style {
@@ -539,7 +553,7 @@ impl App {
     fn export(&mut self) -> Option<RgbaImage> {
         self.commit_text();
         annot::render(
-            &self.screens[self.active?].baked,
+            self.screens[self.active?].base(),
             self.selection_px()?,
             &self.annots,
         )

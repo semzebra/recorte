@@ -16,6 +16,9 @@ sep=$'\x1f'
 export CARGO_ENCODED_RUSTFLAGS="--remap-path-prefix=$HOME=/home/build${sep}--remap-path-prefix=$PWD=/build/recorte${sep}--remap-path-prefix=$CARGO_HOME_DIR=/cargo${sep}--remap-path-prefix=$RUSTUP_HOME_DIR=/rustup"
 
 export CARGO_TARGET_DIR="$PWD/target/dist"
+# LTO completo só no pacote distribuído: executável ~10% menor, ao custo de uma compilação
+# bem mais lenta (o `cargo build` e o install.sh continuam com o LTO "thin", mais rápido).
+export CARGO_PROFILE_RELEASE_LTO=true
 cargo deb --locked
 
 bin=target/dist/release/recorte

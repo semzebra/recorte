@@ -20,7 +20,7 @@ dirs = "7.0.0"
 eframe = { version = "0.38.0", default-features = false, features = ["glow", "wayland", "x11", "default_fonts"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
 serde = { version = "1.0.229", features = ["derive"] }
-tiny-skia = "0.12.0"
+tiny-skia = { version = "0.11.4", default-features = false, features = ["std", "simd"] }
 toml = "1.2.3"
 
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -31,7 +31,7 @@ url = "2.5.9"
 wayland-client = "0.31.15"
 wayland-protocols = { version = "0.32.13", features = ["client", "unstable"] }
 winit = { version = "0.30.13", default-features = false, features = ["wayland-csd-adwaita"] }
-x11rb = { version = "0.14.0", features = ["randr"] }
+x11rb = { version = "0.13.2", features = ["randr"] }
 
 [target."cfg(windows)".dependencies]
 xcap = "0.9.11"

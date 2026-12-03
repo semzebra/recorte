@@ -3,6 +3,7 @@
 # Recorte
 
 [![CI](https://github.com/semzebra/recorte/actions/workflows/ci.yml/badge.svg)](https://github.com/semzebra/recorte/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/semzebra/recorte)](https://github.com/semzebra/recorte/releases/latest)
 [![Licença: GPL-3.0-or-later](https://img.shields.io/badge/licen%C3%A7a-GPL--3.0--or--later-blue.svg)](LICENSE)
 
 **Português** · [English](README.en.md)

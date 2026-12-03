@@ -5,6 +5,24 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Segurança
+- `recorte --pin ARQUIVO` só apaga o arquivo se for o temporário criado pelo próprio editor. Antes, qualquer arquivo passado na linha de comando era apagado depois de aberto.
+- A pasta de temporários (`~/.cache/recorte`) passa a ser acessível só pelo dono, e não cai mais em `/tmp` quando não há pasta de cache.
+- Salvar nunca sobrescreve um arquivo (nem segue um link) que surja com o mesmo nome entre escolher o nome e gravar.
+- Atalhos do GNOME e entrada de menu funcionam com caminhos que têm espaço.
+- Trava de "uma captura por vez" fora de `$XDG_RUNTIME_DIR` leva o usuário no nome, para outro usuário não bloquear as capturas.
+- CI: ações do GitHub fixadas por commit, checkout sem credencial guardada, publicação da release num passo separado sem cache, verificação de dependências (`cargo audit`) e Dependabot.
+- Site: política de segurança de conteúdo (CSP) e script em arquivo próprio.
+
+### Desempenho
+- O editor guarda uma cópia a menos da tela inteira por monitor (a cópia com pixelados só existe quando há pixelados).
+- Com um monitor, a captura não é mais copiada ao montar o editor.
+- Salvar em JPG não copia a imagem inteira antes de converter.
+- Dependências duplicadas removidas (`tiny-skia` e `x11rb`) e LTO completo no pacote: o `.deb` caiu de 4,2 MB para 4,0 MB.
+
+### Removido
+- Migração automática de instalações antigas com o nome "dprint" no `install.sh`.
+
 ## [0.2.1] - 2026-12-03
 
 ### Alterado

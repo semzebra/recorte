@@ -1,0 +1,18 @@
+# Abre PRs quando sai versão nova das ações do GitHub (fixadas por commit) ou das dependências.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    ignore:
+      # Seguem a versão usada pelo winit/arboard, para não compilar duas cópias de cada.
+      - dependency-name: tiny-skia
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: x11rb
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]

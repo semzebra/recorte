@@ -5,7 +5,8 @@
 
 use crate::config::{Files, Format};
 use chrono::{DateTime, Local};
-use image::{DynamicImage, ExtendedColorType, ImageEncoder, RgbaImage};
+use image::buffer::ConvertBuffer;
+use image::{ExtendedColorType, ImageEncoder, RgbaImage};
 use image::{codecs::jpeg::JpegEncoder, codecs::png::PngEncoder, codecs::webp::WebPEncoder};
 use std::path::{Path, PathBuf};
 
@@ -82,7 +83,8 @@ pub fn encode(img: &RgbaImage, format: Format, quality: u8) -> Result<Vec<u8>, S
             .write_image(img.as_raw(), w, h, ExtendedColorType::Rgba8)
             .map_err(|e| e.to_string())?,
         Format::Jpg => {
-            let rgb = DynamicImage::ImageRgba8(img.clone()).to_rgb8();
+            // Converte direto, sem copiar a imagem RGBA inteira antes.
+            let rgb: image::RgbImage = img.convert();
             JpegEncoder::new_with_quality(&mut out, quality.clamp(1, 100))
                 .write_image(rgb.as_raw(), w, h, ExtendedColorType::Rgb8)
                 .map_err(|e| e.to_string())?;
@@ -96,15 +98,31 @@ pub fn encode(img: &RgbaImage, format: Format, quality: u8) -> Result<Vec<u8>, S
 
 /// Grava a imagem conforme a configuração e devolve o caminho.
 pub fn save(img: &RgbaImage, cfg: &Files) -> Result<PathBuf, String> {
-    let path = target_path(cfg, &Local::now(), &|p| p.exists());
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)
-            .map_err(|e| format!("não consegui criar {}: {e}", dir.display()))?;
-    }
+    use std::io::Write;
     let bytes = encode(img, cfg.format, cfg.quality)?;
-    std::fs::write(&path, bytes)
-        .map_err(|e| format!("não consegui gravar {}: {e}", path.display()))?;
-    Ok(path)
+    // `create_new` nunca sobrescreve: se outro arquivo surgiu com o mesmo nome entre escolher
+    // o nome e gravar (ou é um link), tenta o próximo nome livre.
+    let mut tries = 0;
+    loop {
+        let path = target_path(cfg, &Local::now(), &|p| p.exists() || p.is_symlink());
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)
+                .map_err(|e| format!("não consegui criar {}: {e}", dir.display()))?;
+        }
+        match std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+        {
+            Ok(mut f) => {
+                f.write_all(&bytes)
+                    .map_err(|e| format!("não consegui gravar {}: {e}", path.display()))?;
+                return Ok(path);
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && tries < 5 => tries += 1,
+            Err(e) => return Err(format!("não consegui gravar {}: {e}", path.display())),
+        }
+    }
 }
 
 /// Nome de exemplo para a prévia na tela de configurações.

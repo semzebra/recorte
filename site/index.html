@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Recorte — captura de tela com editor de anotações</title>
 <meta name="description" content="Recorte é uma captura de tela leve para Linux, com editor de anotações. Pacote de cerca de 4 MB e nada rodando em segundo plano. Software livre (GPL-3.0).">
@@ -165,17 +167,6 @@ cd recorte
   <span>GPL-3.0-or-later</span>
 </footer>
 
-<script>
-// Mostra o número da última versão. Se a consulta falhar, o texto fixo permanece.
-fetch("https://api.github.com/repos/semzebra/recorte/releases/latest")
-  .then(function (r) { return r.ok ? r.json() : null; })
-  .then(function (j) {
-    if (!j || !j.tag_name) return;
-    document.querySelectorAll("[data-versao]").forEach(function (el) {
-      el.textContent = j.tag_name;
-    });
-  })
-  .catch(function () {});
-</script>
+<script src="versao.js" defer></script>
 </body>
 </html>

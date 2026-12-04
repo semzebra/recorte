@@ -5,6 +5,19 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.3.0] - 2026-12-03
+
+### Adicionado
+- **Retângulo e Elipse preenchidos:** o painel da ferramenta alterna entre Contorno e Preenchido.
+- **Monitor inteiro** (`Ctrl+A` ou o botão da barra): seleciona o monitor todo.
+- **Salvar como…** (`Ctrl+Shift+S` ou o botão da barra): escolhe nome e pasta no seletor do sistema.
+- **Conta-gotas** (tecla `C` ou o botão da barra): copia a cor do pixel em `#RRGGBB`. A lupa mostra uma amostra da cor ao lado do hex.
+- **Modo para scripts:** `-o/--output ARQUIVO` e `--stdout` gravam a captura sem abrir o editor (por exemplo `recorte --fullscreen -o /tmp/teste.png`).
+- A legenda do canto inferior direito e o texto inicial listam salvar como, monitor inteiro e copiar cor.
+
+### Alterado
+- O programa não embute mais as fontes padrão do eframe; a fonte monoespaçada passa a ser a Inter.
+
 ## [0.2.2] - 2026-12-03
 
 ### Segurança

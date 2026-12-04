@@ -5,6 +5,8 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.2.2] - 2026-12-03
+
 ### Segurança
 - `recorte --pin ARQUIVO` só apaga o arquivo se for o temporário criado pelo próprio editor. Antes, qualquer arquivo passado na linha de comando era apagado depois de aberto.
 - A pasta de temporários (`~/.cache/recorte`) passa a ser acessível só pelo dono, e não cai mais em `/tmp` quando não há pasta de cache.

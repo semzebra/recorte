@@ -513,4 +513,6 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Open in another program",
         "Abrir en otro programa",
     ),
+    ("Contorno", "Outline", "Contorno"),
+    ("Preenchido", "Filled", "Relleno"),
 ];

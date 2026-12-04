@@ -1174,7 +1174,9 @@ fn draw_annot(
         }
         Shape::Rect(s, e) => {
             let r = Rect::from_two_pos(pt(s), pt(e));
-            if dash.is_some() {
+            if a.filled {
+                p.rect_filled(r, 0.0, col);
+            } else if dash.is_some() {
                 let pts = vec![
                     r.left_top(),
                     r.right_top(),
@@ -1189,7 +1191,13 @@ fn draw_annot(
         }
         Shape::Ellipse(s, e) => {
             let r = Rect::from_two_pos(pt(s), pt(e));
-            if dash.is_some() {
+            if a.filled {
+                p.add(egui::epaint::EllipseShape::filled(
+                    r.center(),
+                    r.size() / 2.0,
+                    col,
+                ));
+            } else if dash.is_some() {
                 let (c, rad) = (r.center(), r.size() / 2.0);
                 let pts = (0..=96)
                     .map(|i| {

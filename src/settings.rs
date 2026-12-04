@@ -632,6 +632,13 @@ impl Settings {
                             ],
                         );
                     }
+                    if opts.fill {
+                        widgets::segmented(
+                            ui,
+                            &mut tc.filled,
+                            &[(false, t("Contorno")), (true, t("Preenchido"))],
+                        );
+                    }
                     if opts.label {
                         widgets::segmented(
                             ui,

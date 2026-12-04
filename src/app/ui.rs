@@ -431,6 +431,16 @@ impl App {
                                 );
                             });
                         }
+                        if o.fill {
+                            ui.horizontal(|ui| {
+                                row_label(ui, t("Estilo"));
+                                segmented(
+                                    ui,
+                                    &mut st.filled,
+                                    &[(false, t("Contorno")), (true, t("Preenchido"))],
+                                );
+                            });
+                        }
                         if o.label {
                             ui.horizontal(|ui| {
                                 row_label(ui, t("Estilo"));

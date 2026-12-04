@@ -527,4 +527,15 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Copy color under cursor",
         "Copiar color bajo el cursor",
     ),
+    ("ARQUIVO", "FILE", "ARCHIVO"),
+    (
+        "salva no arquivo indicado (ou - para stdout em PNG)",
+        "save to the given file (or - for PNG on stdout)",
+        "guarda en el archivo indicado (o - para PNG en stdout)",
+    ),
+    (
+        "envia a captura em PNG para stdout",
+        "write the PNG capture to stdout",
+        "envía la captura en PNG a stdout",
+    ),
 ];

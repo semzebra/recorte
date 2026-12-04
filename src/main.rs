@@ -113,7 +113,7 @@ fn main() -> eframe::Result<()> {
     mark("captura pronta (portal + decodificação)");
     if cli.fullscreen {
         if let Some(img) = &shot {
-            return run_fullscreen(img, &cfg);
+            return run_fullscreen(img, &cfg, cli.output.as_ref());
         }
     }
     let mons = monitors::list();
@@ -155,6 +155,7 @@ fn main() -> eframe::Result<()> {
     drop(shot);
     mark("recortes por monitor");
 
+    let output = cli.output.clone();
     let options = eframe::NativeOptions {
         viewport: window_builder(0),
         ..Default::default()
@@ -164,7 +165,7 @@ fn main() -> eframe::Result<()> {
         options,
         Box::new(move |cc| {
             mark("janela e contexto GL criados");
-            let mut app = App::new(&cc.egui_ctx, pieces, cfg);
+            let mut app = App::new(&cc.egui_ctx, pieces, cfg, output);
             mark("app criado (fontes, tema, texturas)");
             if demo {
                 app.load_demo();
@@ -178,8 +179,19 @@ fn main() -> eframe::Result<()> {
 }
 
 /// Tela inteira: captura toda a área de trabalho e age direto, sem seleção nem editor.
-fn run_fullscreen(img: &RgbaImage, cfg: &config::Config) -> eframe::Result<()> {
-    match post::finish(img, cfg, post::Action::Primary) {
+fn run_fullscreen(
+    img: &RgbaImage,
+    cfg: &config::Config,
+    output: Option<&cli::OutputTarget>,
+) -> eframe::Result<()> {
+    let res: Result<Option<std::path::PathBuf>, String> = match output {
+        Some(cli::OutputTarget::Stdout) => write_png_stdout(img).map(|()| None),
+        Some(cli::OutputTarget::File(path)) => {
+            files::save_to(img, path, cfg.files.quality, cfg.files.format).map(Some)
+        }
+        None => post::finish(img, cfg, post::Action::Primary),
+    };
+    match res {
         Ok(Some(path)) => println!("{}", path.display()),
         Ok(None) => {}
         Err(e) => {
@@ -190,6 +202,14 @@ fn run_fullscreen(img: &RgbaImage, cfg: &config::Config) -> eframe::Result<()> {
     }
     mark("tela inteira concluída");
     Ok(())
+}
+
+pub(crate) fn write_png_stdout(img: &RgbaImage) -> Result<(), String> {
+    use std::io::Write;
+    let bytes = files::encode(img, config::Format::Png, 100)?;
+    std::io::stdout()
+        .write_all(&bytes)
+        .map_err(|e| e.to_string())
 }
 
 /// Liga o `App` ao eframe: uma janela por monitor, a primeira é a raiz.

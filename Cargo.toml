@@ -16,7 +16,7 @@ categories = ["multimedia::images", "gui"]
 ab_glyph = "0.2.32"
 arboard = { version = "3.7.0", features = ["wayland-data-control"] }
 dirs = "7.0.0"
-eframe = { version = "0.38.0", default-features = false, features = ["glow", "wayland", "x11", "default_fonts"] }
+eframe = { version = "0.38.0", default-features = false, features = ["glow", "wayland", "x11"] }
 image = { version = "0.25.10", default-features = false, features = ["jpeg", "png", "webp"] }
 jiff = { version = "1.1.0", default-features = false, features = ["std", "tz-system", "tzdb-zoneinfo"] }
 serde = { version = "1.0.229", features = ["derive"] }

@@ -89,6 +89,7 @@ pub fn dash_pattern(dash: Dash, w: f32) -> Option<(f32, f32)> {
 pub fn shadow_layers(a: &Annot) -> Vec<Annot> {
     let off = [1.5, 2.5];
     let layers: &[(f32, u8)] = match a.shape {
+        Shape::Rect(..) | Shape::Ellipse(..) if a.filled => &[(0.0, 90)],
         Shape::Pen(_) | Shape::Line(..) | Shape::Rect(..) | Shape::Ellipse(..) => {
             &[(6.0, 16), (3.0, 22), (0.0, 34)]
         }
@@ -247,14 +248,18 @@ impl Annot {
             Shape::Line(a, b) => seg_dist(p, *a, *b) <= h,
             Shape::Arrow(a, b) => seg_dist(p, *a, *b) <= h + self.width * 1.5,
             Shape::Rect(a, b) => {
-                let [l, t, r, bt] = norm(*a, *b);
-                let edges = [
-                    ([l, t], [r, t]),
-                    ([r, t], [r, bt]),
-                    ([r, bt], [l, bt]),
-                    ([l, bt], [l, t]),
-                ];
-                edges.iter().any(|(e0, e1)| seg_dist(p, *e0, *e1) <= h)
+                if self.filled {
+                    inside(self.bounds(), p, tol)
+                } else {
+                    let [l, t, r, bt] = norm(*a, *b);
+                    let edges = [
+                        ([l, t], [r, t]),
+                        ([r, t], [r, bt]),
+                        ([r, bt], [l, bt]),
+                        ([l, bt], [l, t]),
+                    ];
+                    edges.iter().any(|(e0, e1)| seg_dist(p, *e0, *e1) <= h)
+                }
             }
             Shape::Ellipse(a, b) => {
                 let [l, t, r, bt] = norm(*a, *b);
@@ -262,7 +267,11 @@ impl Annot {
                 let f = (((p[0] - (l + r) / 2.0) / rx).powi(2)
                     + ((p[1] - (t + bt) / 2.0) / ry).powi(2))
                 .sqrt();
-                (f - 1.0).abs() * rx.min(ry) <= h
+                if self.filled {
+                    f <= 1.0 + h / rx.min(ry)
+                } else {
+                    (f - 1.0).abs() * rx.min(ry) <= h
+                }
             }
             Shape::Highlight(..) | Shape::Pixelate(..) | Shape::Text { .. } => {
                 inside(self.bounds(), p, tol)
@@ -455,14 +464,23 @@ fn draw_one(pm: &mut sk::Pixmap, a: &Annot, ts: sk::Transform, origin: (i32, i32
         Shape::Rect(p, q) => {
             let [l, t, r, b] = norm(*p, *q);
             if let Some(rc) = sk::Rect::from_ltrb(l, t, r, b) {
-                pm.stroke_path(&sk::PathBuilder::from_rect(rc), &pt, &st, ts, None);
+                let path = sk::PathBuilder::from_rect(rc);
+                if a.filled {
+                    pm.fill_path(&path, &pt, sk::FillRule::Winding, ts, None);
+                } else {
+                    pm.stroke_path(&path, &pt, &st, ts, None);
+                }
             }
         }
         Shape::Ellipse(p, q) => {
             let [l, t, r, b] = norm(*p, *q);
             if let Some(path) = sk::Rect::from_ltrb(l, t, r, b).and_then(sk::PathBuilder::from_oval)
             {
-                pm.stroke_path(&path, &pt, &st, ts, None);
+                if a.filled {
+                    pm.fill_path(&path, &pt, sk::FillRule::Winding, ts, None);
+                } else {
+                    pm.stroke_path(&path, &pt, &st, ts, None);
+                }
             }
         }
         Shape::Highlight(p, q) => {
@@ -799,6 +817,32 @@ mod tests {
             !e.hit([2.0, 2.0], 4.0),
             "canto do retângulo fica fora da curva"
         );
+    }
+
+    #[test]
+    fn hit_filled_rect_and_ellipse_use_interior() {
+        let mut r = annot(Shape::Rect([0.0, 0.0], [100.0, 100.0]), 4.0);
+        r.filled = true;
+        assert!(r.hit([50.0, 50.0], 4.0));
+        assert!(!r.hit([120.0, 50.0], 4.0));
+
+        let mut e = annot(Shape::Ellipse([0.0, 0.0], [200.0, 100.0]), 4.0);
+        e.filled = true;
+        assert!(e.hit([100.0, 50.0], 4.0));
+        assert!(!e.hit([195.0, 5.0], 4.0));
+    }
+
+    #[test]
+    fn filled_rect_and_ellipse_render_interior() {
+        let base = RgbaImage::from_pixel(100, 100, image::Rgba([255, 255, 255, 255]));
+        let mut r = annot(Shape::Rect([10.0, 10.0], [40.0, 40.0]), 2.0);
+        r.filled = true;
+        let mut e = annot(Shape::Ellipse([50.0, 50.0], [90.0, 90.0]), 2.0);
+        e.filled = true;
+        let out = render(&base, [0, 0, 100, 100], &[r, e]).unwrap();
+        assert_eq!(out.get_pixel(25, 25).0, [255, 0, 0, 255]);
+        assert_eq!(out.get_pixel(70, 70).0, [255, 0, 0, 255]);
+        assert_eq!(out.get_pixel(5, 5).0, [255, 255, 255, 255]);
     }
 
     #[test]

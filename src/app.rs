@@ -621,34 +621,49 @@ impl App {
         Self::close_all(ctx);
     }
 
-    fn shortcuts(&mut self, ctx: &egui::Context) {
+    fn select_all(&mut self, m: usize) {
+        let Some(sc) = self.screens.get(m) else {
+            return;
+        };
+        let (w, h) = sc.original.dimensions();
+        self.active = Some(m);
+        self.sel = Some([0.0, 0.0, w as f32, h as f32]);
+        self.drag = None;
+        self.current = None;
+        self.picked = None;
+    }
+
+    fn shortcuts(&mut self, ctx: &egui::Context, win: usize, m: usize) {
         // Digitando texto: as teclas pertencem ao campo (Esc e Enter tratados no editor).
         if self.editing.is_some() || self.closing.is_some() {
             return;
         }
-        let (esc, enter, copy, save, undo, redo, delete, key, pin, open) = ctx.input(|i| {
-            let ctrl = i.modifiers.command;
-            let shift = i.modifiers.shift;
-            let copy_ev = i.events.iter().any(|e| matches!(e, egui::Event::Copy))
-                || (ctrl && i.key_pressed(egui::Key::C));
-            let key = TOOLS.iter().position(|t| {
-                !ctrl
-                    && (i.key_pressed(t.key)
-                        || (t.tool == Tool::Select && i.key_pressed(egui::Key::M)))
+        let (esc, enter, copy, save, undo, redo, delete, key, pin, open, select_all, here) = ctx
+            .input(|i| {
+                let ctrl = i.modifiers.command;
+                let shift = i.modifiers.shift;
+                let copy_ev = i.events.iter().any(|e| matches!(e, egui::Event::Copy))
+                    || (ctrl && i.key_pressed(egui::Key::C));
+                let key = TOOLS.iter().position(|t| {
+                    !ctrl
+                        && (i.key_pressed(t.key)
+                            || (t.tool == Tool::Select && i.key_pressed(egui::Key::M)))
+                });
+                (
+                    i.key_pressed(egui::Key::Escape),
+                    i.key_pressed(egui::Key::Enter),
+                    copy_ev,
+                    ctrl && i.key_pressed(egui::Key::S),
+                    ctrl && !shift && i.key_pressed(egui::Key::Z),
+                    ctrl && ((shift && i.key_pressed(egui::Key::Z)) || i.key_pressed(egui::Key::Y)),
+                    i.key_pressed(egui::Key::Delete),
+                    key,
+                    ctrl && i.key_pressed(egui::Key::P),
+                    ctrl && i.key_pressed(egui::Key::O),
+                    ctrl && i.key_pressed(egui::Key::A),
+                    i.focused || i.pointer.hover_pos().is_some(),
+                )
             });
-            (
-                i.key_pressed(egui::Key::Escape),
-                i.key_pressed(egui::Key::Enter),
-                copy_ev,
-                ctrl && i.key_pressed(egui::Key::S),
-                ctrl && !shift && i.key_pressed(egui::Key::Z),
-                ctrl && ((shift && i.key_pressed(egui::Key::Z)) || i.key_pressed(egui::Key::Y)),
-                i.key_pressed(egui::Key::Delete),
-                key,
-                ctrl && i.key_pressed(egui::Key::P),
-                ctrl && i.key_pressed(egui::Key::O),
-            )
-        });
         if esc {
             Self::close_all(ctx);
         } else if enter || copy {
@@ -659,6 +674,8 @@ impl App {
             self.do_pin(ctx);
         } else if open {
             self.do_open_with(ctx);
+        } else if select_all && (here || (win == 0 && self.screens.len() == 1)) {
+            self.select_all(m);
         } else if redo {
             self.redo_action();
         } else if undo {
@@ -715,11 +732,11 @@ impl App {
         if ctx.input(|i| i.viewport().close_requested()) {
             Self::close_all(ctx);
         }
-        self.shortcuts(ctx);
+        let m = self.screen_for_window(ctx, win);
+        self.shortcuts(ctx, win, m);
         if self.tool != Tool::Select {
             self.picked = None;
         }
-        let m = self.screen_for_window(ctx, win);
 
         let mut info = None;
         egui::CentralPanel::default()

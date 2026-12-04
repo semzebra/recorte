@@ -96,6 +96,39 @@ pub fn encode(img: &RgbaImage, format: Format, quality: u8) -> Result<Vec<u8>, S
     Ok(out)
 }
 
+/// Infere o formato pela extensão do arquivo, caindo no padrão se não reconhecer.
+pub fn format_for_path(path: &Path, fallback: Format) -> Format {
+    match path
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(|s| s.to_ascii_lowercase())
+        .as_deref()
+    {
+        Some("png") => Format::Png,
+        Some("jpg" | "jpeg") => Format::Jpg,
+        Some("webp") => Format::Webp,
+        _ => fallback,
+    }
+}
+
+/// Grava a imagem em um caminho explícito (escolhido pelo usuário ou CLI).
+pub fn save_to(
+    img: &RgbaImage,
+    path: &Path,
+    quality: u8,
+    fallback_fmt: Format,
+) -> Result<PathBuf, String> {
+    let fmt = format_for_path(path, fallback_fmt);
+    let bytes = encode(img, fmt, quality)?;
+    if let Some(dir) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
+        std::fs::create_dir_all(dir)
+            .map_err(|e| format!("não consegui criar {}: {e}", dir.display()))?;
+    }
+    std::fs::write(path, &bytes)
+        .map_err(|e| format!("não consegui gravar {}: {e}", path.display()))?;
+    Ok(path.to_path_buf())
+}
+
 /// Grava a imagem conforme a configuração e devolve o caminho.
 pub fn save(img: &RgbaImage, cfg: &Files) -> Result<PathBuf, String> {
     use std::io::Write;

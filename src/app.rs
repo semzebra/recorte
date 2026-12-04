@@ -172,6 +172,8 @@ pub struct App {
     editing: Option<Editing>,
     text_cache: TextCache,
     loupe_tex: Option<egui::TextureHandle>,
+    /// Conta-gotas ligado: um clique copia a cor do pixel.
+    eyedropper: bool,
     toolbar_size: egui::Vec2,
     popover_size: egui::Vec2,
     message: Option<String>,
@@ -279,6 +281,7 @@ impl App {
             editing: None,
             text_cache: TextCache::default(),
             loupe_tex: None,
+            eyedropper: false,
             toolbar_size: egui::vec2(640.0, 52.0),
             popover_size: egui::vec2(300.0, 200.0),
             message: None,
@@ -762,12 +765,19 @@ impl App {
                 ctrl && i.key_pressed(egui::Key::P),
                 ctrl && i.key_pressed(egui::Key::O),
                 ctrl && i.key_pressed(egui::Key::A),
-                !ctrl && !alt && i.key_pressed(egui::Key::C),
+                !ctrl
+                    && !alt
+                    && (i.key_pressed(egui::Key::C)
+                        || i.events.iter().any(
+                            |e| matches!(e, egui::Event::Text(t) if t.eq_ignore_ascii_case("c")),
+                        )),
                 i.pointer.latest_pos(),
                 i.focused || i.pointer.hover_pos().is_some(),
             )
         });
-        if esc {
+        if esc && self.eyedropper {
+            self.eyedropper = false;
+        } else if esc {
             Self::close_all(ctx);
         } else if enter || copy {
             self.do_primary(ctx);
@@ -793,6 +803,7 @@ impl App {
             self.delete_picked();
         }
         if let Some(n) = key {
+            self.eyedropper = false;
             self.tool = TOOLS[n].tool;
         }
     }
@@ -909,7 +920,16 @@ impl App {
         );
 
         // --- interação ---
-        if resp.drag_started() && self.tool == Tool::Select && self.active != Some(m) {
+        if self.eyedropper && resp.clicked() {
+            if let Some(p) = resp.interact_pointer_pos() {
+                self.do_pick_color(&ctx, m, p);
+            }
+        }
+        if resp.drag_started()
+            && self.tool == Tool::Select
+            && self.active != Some(m)
+            && !self.eyedropper
+        {
             self.activate(m);
         }
         let mine = self.active == Some(m);
@@ -939,7 +959,7 @@ impl App {
                 }
             };
 
-            if resp.drag_started() {
+            if resp.drag_started() && !self.eyedropper {
                 self.message = None;
                 if let Some(start) = origin {
                     let on_handle = self
@@ -1122,6 +1142,7 @@ impl App {
             if resp.hovered() {
                 let hover = ctx.pointer_hover_pos().map(to_i);
                 let icon = match (hover, self.sel) {
+                    _ if self.eyedropper => CursorIcon::Crosshair,
                     (Some(h), Some(s)) => {
                         if matches!(self.drag, Some(Drag::MoveAnnot { .. })) {
                             CursorIcon::Grabbing
@@ -1232,7 +1253,11 @@ impl App {
         } else {
             self.active.is_none()
         };
-        if choosing && self.cfg.appearance.magnifier && (resp.hovered() || resp.dragged()) {
+        let choosing = choosing || self.eyedropper;
+        if choosing
+            && (self.cfg.appearance.magnifier || self.eyedropper)
+            && (resp.hovered() || resp.dragged())
+        {
             if let Some(ptr) = ctx.pointer_latest_pos() {
                 self.loupe(&ctx, &painter, m, screen, scale, ptr);
             }

@@ -182,7 +182,7 @@ pub fn bold() -> FontFamily {
 
 /// Instala as fontes (uma vez por contexto).
 pub fn install_fonts(ctx: &egui::Context) {
-    let mut fonts = FontDefinitions::default();
+    let mut fonts = FontDefinitions::empty();
     fonts.font_data.insert(
         "Inter".into(),
         Arc::new(FontData::from_static(INTER_REGULAR)),
@@ -191,9 +191,12 @@ pub fn install_fonts(ctx: &egui::Context) {
         "InterSemiBold".into(),
         Arc::new(FontData::from_static(INTER_SEMIBOLD)),
     );
-    if let Some(list) = fonts.families.get_mut(&FontFamily::Proportional) {
-        list.insert(0, "Inter".into());
-    }
+    fonts
+        .families
+        .insert(FontFamily::Proportional, vec!["Inter".into()]);
+    fonts
+        .families
+        .insert(FontFamily::Monospace, vec!["Inter".into()]);
     fonts
         .families
         .insert(bold(), vec!["InterSemiBold".into(), "Inter".into()]);

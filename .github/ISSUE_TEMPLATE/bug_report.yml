@@ -13,7 +13,7 @@ body:
     attributes:
       label: "Versão · Version"
       description: "Saída de `recorte --version`"
-      placeholder: "recorte 0.2.1"
+      placeholder: "recorte 0.2.2"
     validations:
       required: true
   - type: dropdown

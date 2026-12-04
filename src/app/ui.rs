@@ -185,6 +185,8 @@ impl App {
         let (mut do_copy, mut do_save, mut do_undo, mut do_redo, mut do_settings) =
             (false, false, false, false, false);
         let (mut do_pin, mut do_open) = (false, false);
+        let (mut do_save_as, mut do_full, mut toggle_drop) = (false, false, false);
+        let dropper = self.eyedropper;
         let can_undo = !self.history.is_empty();
         let can_redo = !self.redo.is_empty();
         let show_swatch = options(self.tool).is_some_and(|o| o.color);
@@ -204,6 +206,7 @@ impl App {
                                 .clicked()
                             {
                                 self.commit_text();
+                                self.eyedropper = false;
                                 self.tool = info.tool;
                             }
                             if i == 0 {
@@ -220,6 +223,23 @@ impl App {
                             }
                             separator(ui);
                         }
+                        do_full = icon_button(
+                            ui,
+                            Icon::FullScreen,
+                            false,
+                            true,
+                            t("Selecionar o monitor inteiro  (Ctrl+A)"),
+                        )
+                        .clicked();
+                        toggle_drop = icon_button(
+                            ui,
+                            Icon::Eyedropper,
+                            dropper,
+                            true,
+                            t("Conta-gotas: clique para copiar a cor  (C)"),
+                        )
+                        .clicked();
+                        separator(ui);
                         do_undo =
                             icon_button(ui, Icon::Undo, false, can_undo, t("Desfazer  (Ctrl+Z)"))
                                 .clicked()
@@ -237,6 +257,14 @@ impl App {
                         do_save =
                             icon_button(ui, Icon::Save, false, true, t("Salvar arquivo  (Ctrl+S)"))
                                 .clicked();
+                        do_save_as = icon_button(
+                            ui,
+                            Icon::SaveAs,
+                            false,
+                            true,
+                            t("Salvar como…  (Ctrl+Shift+S)"),
+                        )
+                        .clicked();
                         do_pin =
                             icon_button(ui, Icon::Pin, false, true, t("Fixar na tela  (Ctrl+P)"))
                                 .clicked();
@@ -264,6 +292,16 @@ impl App {
         }
         if do_save {
             self.do_save(ctx);
+        }
+        if do_save_as {
+            self.do_save_as(ctx);
+        }
+        if do_full {
+            self.select_all(self.active.unwrap_or(0));
+        }
+        if toggle_drop {
+            self.commit_text();
+            self.eyedropper = !self.eyedropper;
         }
         if do_pin {
             self.do_pin(ctx);
@@ -431,6 +469,16 @@ impl App {
                                 );
                             });
                         }
+                        if o.fill {
+                            ui.horizontal(|ui| {
+                                row_label(ui, t("Estilo"));
+                                segmented(
+                                    ui,
+                                    &mut st.filled,
+                                    &[(false, t("Contorno")), (true, t("Preenchido"))],
+                                );
+                            });
+                        }
                         if o.label {
                             ui.horizontal(|ui| {
                                 row_label(ui, t("Estilo"));
@@ -484,6 +532,9 @@ impl App {
         let items = [
             ("Enter", t("copiar")),
             ("Ctrl S", t("salvar")),
+            ("Ctrl Shift S", t("salvar como")),
+            ("Ctrl A", t("monitor inteiro")),
+            ("C", t("copiar cor")),
             (t("Espaço"), t("mover seleção")),
             ("Shift", t("manter proporção")),
             ("Esc", t("cancelar")),
@@ -523,7 +574,9 @@ impl App {
 
     /// Instrução inicial, antes de haver seleção.
     pub(super) fn hint(&self, painter: &egui::Painter, screen: Rect) {
-        let text = t("Arraste para selecionar a região   ·   Esc cancela");
+        let text = t(
+            "Arraste para selecionar a região   ·   Ctrl+A monitor inteiro   ·   C copia a cor   ·   Esc cancela",
+        );
         let g = painter.layout_no_wrap(text.into(), font(15.0), Color32::from_gray(235));
         let rect = Rect::from_center_size(
             Pos2::new(screen.center().x, screen.top() + 56.0),
@@ -634,9 +687,20 @@ impl App {
         let label = format!("#{:02X}{:02X}{:02X} · {}, {}", c[0], c[1], c[2], cx, cy);
         let g = painter.layout_no_wrap(label.clone(), FontId::monospace(12.0), Color32::WHITE);
         let w = g.size().x + 16.0;
+        let sw = Rect::from_min_size(
+            Pos2::new(rect.center().x - (w + 24.0) / 2.0, rect.bottom() + 10.0),
+            vec2(18.0, 18.0),
+        );
+        painter.rect_filled(sw, 4.0, Color32::from_rgb(c[0], c[1], c[2]));
+        painter.rect_stroke(
+            sw,
+            4.0,
+            Stroke::new(1.5, Color32::WHITE),
+            StrokeKind::Outside,
+        );
         pill(
             painter,
-            Pos2::new(rect.center().x - w / 2.0, rect.bottom() + 8.0),
+            Pos2::new(sw.right() + 6.0, rect.bottom() + 8.0),
             label,
             Color32::from_rgba_unmultiplied(20, 21, 27, 235),
             Color32::WHITE,

@@ -49,9 +49,12 @@ const PRESETS: [&str; 6] = [
     "<Super><Shift>s",
 ];
 
-const EDITOR_KEYS: [(&str, &str); 12] = [
+const EDITOR_KEYS: [(&str, &str); 15] = [
     ("Enter  ·  Ctrl+C", n("Copiar e sair")),
+    ("C", n("Copiar cor sob o cursor")),
+    ("Ctrl+A", n("Selecionar o monitor inteiro")),
     ("Ctrl+S", n("Salvar em arquivo")),
+    ("Ctrl+Shift+S", n("Salvar como…")),
     ("Ctrl+P", n("Fixar a captura na tela")),
     ("Ctrl+O", n("Abrir em outro programa")),
     ("Ctrl+Z", n("Desfazer")),
@@ -630,6 +633,13 @@ impl Settings {
                                 (Dash::Dashed, t("Tracejada")),
                                 (Dash::Dotted, t("Pontilhada")),
                             ],
+                        );
+                    }
+                    if opts.fill {
+                        widgets::segmented(
+                            ui,
+                            &mut tc.filled,
+                            &[(false, t("Contorno")), (true, t("Preenchido"))],
                         );
                     }
                     if opts.label {

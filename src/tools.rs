@@ -102,6 +102,7 @@ pub struct Opts {
     pub dash: bool,
     pub shadow: bool,
     pub label: bool,
+    pub fill: bool,
 }
 
 pub fn options(t: Tool) -> Option<Opts> {
@@ -111,11 +112,17 @@ pub fn options(t: Tool) -> Option<Opts> {
         dash: false,
         shadow: true,
         label: false,
+        fill: false,
     };
     match t {
         Tool::Select | Tool::Pixelate => None,
         Tool::Pen => Some(base),
-        Tool::Line | Tool::Arrow | Tool::Rect | Tool::Ellipse => Some(Opts { dash: true, ..base }),
+        Tool::Line | Tool::Arrow => Some(Opts { dash: true, ..base }),
+        Tool::Rect | Tool::Ellipse => Some(Opts {
+            dash: true,
+            fill: true,
+            ..base
+        }),
         Tool::Highlight => Some(Opts {
             size: None,
             shadow: false,

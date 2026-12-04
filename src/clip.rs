@@ -21,6 +21,15 @@ pub fn hold(img: &RgbaImage) {
     }
 }
 
+/// Põe um texto no clipboard e **bloqueia** até que outro programa copie algo.
+#[cfg(target_os = "linux")]
+pub fn hold_text(text: &str) {
+    use arboard::SetExtLinux;
+    if let Ok(mut cb) = arboard::Clipboard::new() {
+        let _ = cb.set().wait().text(text.to_string());
+    }
+}
+
 /// Fora do Linux o sistema guarda a imagem; não precisa de processo vivo.
 #[cfg(not(target_os = "linux"))]
 pub fn copy(img: &RgbaImage) -> Result<(), String> {
@@ -31,4 +40,10 @@ pub fn copy(img: &RgbaImage) -> Result<(), String> {
         bytes: img.as_raw().into(),
     })
     .map_err(|e| e.to_string())
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn copy_text(text: &str) -> Result<(), String> {
+    let mut cb = arboard::Clipboard::new().map_err(|e| e.to_string())?;
+    cb.set_text(text.to_string()).map_err(|e| e.to_string())
 }

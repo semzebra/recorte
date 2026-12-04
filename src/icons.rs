@@ -21,6 +21,9 @@ pub enum Icon {
     Undo,
     Redo,
     Save,
+    SaveAs,
+    FullScreen,
+    Eyedropper,
     Pin,
     OpenWith,
     Copy,
@@ -134,6 +137,29 @@ pub fn paint(p: &Painter, icon: Icon, rect: Rect, color: Color32) {
             line(&[(12.0, 4.0), (12.0, 15.0)]);
             line(&[(7.0, 10.0), (12.0, 15.0), (17.0, 10.0)]);
             line(&[(4.0, 15.0), (4.0, 20.0), (20.0, 20.0), (20.0, 15.0)]);
+        }
+        Icon::SaveAs => {
+            line(&[(10.0, 3.5), (10.0, 13.0)]);
+            line(&[(6.0, 9.0), (10.0, 13.0), (14.0, 9.0)]);
+            line(&[(3.0, 13.0), (3.0, 20.0), (17.0, 20.0), (17.0, 17.0)]);
+            for x in [14.0, 18.0, 22.0] {
+                p.circle_filled(pt(x, 12.0), 1.3 * k, color);
+            }
+        }
+        Icon::FullScreen => {
+            line(&[(4.0, 9.0), (4.0, 4.0), (9.0, 4.0)]);
+            line(&[(15.0, 4.0), (20.0, 4.0), (20.0, 9.0)]);
+            line(&[(20.0, 15.0), (20.0, 20.0), (15.0, 20.0)]);
+            line(&[(9.0, 20.0), (4.0, 20.0), (4.0, 15.0)]);
+        }
+        Icon::Eyedropper => {
+            // conta-gotas: bulbo, corpo inclinado e ponta
+            closed(&[(14.0, 4.0), (20.0, 10.0), (17.0, 11.0), (13.0, 7.0)]);
+            line(&[(15.5, 9.5), (6.5, 18.5)]);
+            line(&[(6.5, 18.5), (4.0, 20.0), (4.0, 20.0)]);
+            line(&[(11.0, 8.0), (16.0, 13.0)]);
+            line(&[(12.5, 6.5), (17.5, 11.5)]);
+            p.circle_filled(pt(4.5, 19.5), 1.6 * k, color);
         }
         Icon::Pin => {
             // alfinete: cabeça, haste e ponta

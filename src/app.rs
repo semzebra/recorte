@@ -172,9 +172,15 @@ pub struct App {
     editing: Option<Editing>,
     text_cache: TextCache,
     loupe_tex: Option<egui::TextureHandle>,
+    /// Conta-gotas ligado: um clique copia a cor do pixel.
+    eyedropper: bool,
     toolbar_size: egui::Vec2,
     popover_size: egui::Vec2,
     message: Option<String>,
+    /// Destino explícito via linha de comando (`-o`/`--output`/`--stdout`).
+    output: Option<crate::cli::OutputTarget>,
+    /// Seletor de arquivo aberto em segundo plano ("Salvar como…").
+    save_as_rx: Option<std::sync::mpsc::Receiver<Option<std::path::PathBuf>>>,
     /// Instante em que a captura foi confirmada: o clarão roda até fechar.
     closing: Option<std::time::Instant>,
 }
@@ -237,6 +243,7 @@ impl App {
         ctx: &egui::Context,
         pieces: Vec<(RgbaImage, Option<[f32; 4]>)>,
         cfg: Config,
+        output: Option<crate::cli::OutputTarget>,
     ) -> Self {
         theme::set(Palette::from_config(&cfg.appearance));
         theme::apply(ctx);
@@ -274,9 +281,12 @@ impl App {
             editing: None,
             text_cache: TextCache::default(),
             loupe_tex: None,
+            eyedropper: false,
             toolbar_size: egui::vec2(640.0, 52.0),
             popover_size: egui::vec2(300.0, 200.0),
             message: None,
+            output,
+            save_as_rx: None,
             closing: None,
         }
     }
@@ -569,14 +579,68 @@ impl App {
         self.finish(ctx, post::Action::SaveOnly);
     }
 
+    /// Salvar como… (`Ctrl+Shift+S`): abre o seletor do sistema sem bloquear a interface.
+    fn do_save_as(&mut self, ctx: &egui::Context) {
+        if self.save_as_rx.is_some() || self.selection_px().is_none() {
+            return;
+        }
+        let title = t("Salvar como…");
+        let name = crate::files::preview(&self.cfg.files);
+        let dir = self.cfg.files.resolved_dir();
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.save_as_rx = Some(rx);
+        std::thread::spawn(move || {
+            let _ = tx.send(pick_save_file(title, &name, Some(&dir)));
+        });
+        ctx.request_repaint();
+    }
+
+    fn poll_save_as(&mut self, ctx: &egui::Context) {
+        let Some(rx) = &self.save_as_rx else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok(Some(path)) => {
+                self.save_as_rx = None;
+                let Some(img) = self.export() else { return };
+                match post::finish_at(&img, &self.cfg, &path) {
+                    Ok(saved) => {
+                        println!("{}", saved.display());
+                        if self.cfg.after.feedback {
+                            self.closing = Some(std::time::Instant::now());
+                            ctx.request_repaint();
+                        } else {
+                            Self::close_all(ctx);
+                        }
+                    }
+                    Err(e) => self.message = Some(e),
+                }
+            }
+            Ok(None) | Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.save_as_rx = None;
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                ctx.request_repaint_after(std::time::Duration::from_millis(80));
+            }
+        }
+    }
+
     fn finish(&mut self, ctx: &egui::Context, action: post::Action) {
         let Some(img) = self.export() else { return };
-        match post::finish(&img, &self.cfg, action) {
+        let res = match &self.output {
+            Some(crate::cli::OutputTarget::Stdout) => crate::write_png_stdout(&img).map(|()| None),
+            Some(crate::cli::OutputTarget::File(path)) => {
+                crate::files::save_to(&img, path, self.cfg.files.quality, self.cfg.files.format)
+                    .map(Some)
+            }
+            None => post::finish(&img, &self.cfg, action),
+        };
+        match res {
             Ok(saved) => {
                 if let Some(p) = saved {
                     println!("{}", p.display());
                 }
-                if self.cfg.after.feedback {
+                if self.output.is_none() && self.cfg.after.feedback {
                     self.closing = Some(std::time::Instant::now());
                     ctx.request_repaint();
                 } else {
@@ -621,14 +685,66 @@ impl App {
         Self::close_all(ctx);
     }
 
-    fn shortcuts(&mut self, ctx: &egui::Context) {
+    fn select_all(&mut self, m: usize) {
+        let Some(sc) = self.screens.get(m) else {
+            return;
+        };
+        let (w, h) = sc.original.dimensions();
+        self.active = Some(m);
+        self.sel = Some([0.0, 0.0, w as f32, h as f32]);
+        self.drag = None;
+        self.current = None;
+        self.picked = None;
+    }
+
+    fn do_pick_color(&mut self, ctx: &egui::Context, m: usize, ptr: Pos2) {
+        let Some(sc) = self.screens.get(m) else {
+            return;
+        };
+        let (iw, ih) = sc.original.dimensions();
+        if iw == 0 || ih == 0 {
+            return;
+        }
+        let screen = ctx.content_rect();
+        let scale = ctx.pixels_per_point();
+        let cx = (((ptr.x - screen.left()) * scale).floor() as i32).clamp(0, iw as i32 - 1) as u32;
+        let cy = (((ptr.y - screen.top()) * scale).floor() as i32).clamp(0, ih as i32 - 1) as u32;
+        let c = sc.original.get_pixel(cx, cy).0;
+        let hex = format!("#{:02X}{:02X}{:02X}", c[0], c[1], c[2]);
+        match post::finish_color(&hex, &self.cfg) {
+            Ok(()) => {
+                println!("{hex}");
+                Self::close_all(ctx);
+            }
+            Err(e) => self.message = Some(e),
+        }
+    }
+
+    fn shortcuts(&mut self, ctx: &egui::Context, win: usize, m: usize) {
         // Digitando texto: as teclas pertencem ao campo (Esc e Enter tratados no editor).
         if self.editing.is_some() || self.closing.is_some() {
             return;
         }
-        let (esc, enter, copy, save, undo, redo, delete, key, pin, open) = ctx.input(|i| {
+        let (
+            esc,
+            enter,
+            copy,
+            save,
+            save_as,
+            undo,
+            redo,
+            delete,
+            key,
+            pin,
+            open,
+            select_all,
+            pick_color,
+            ptr,
+            here,
+        ) = ctx.input(|i| {
             let ctrl = i.modifiers.command;
             let shift = i.modifiers.shift;
+            let alt = i.modifiers.alt;
             let copy_ev = i.events.iter().any(|e| matches!(e, egui::Event::Copy))
                 || (ctrl && i.key_pressed(egui::Key::C));
             let key = TOOLS.iter().position(|t| {
@@ -640,25 +756,45 @@ impl App {
                 i.key_pressed(egui::Key::Escape),
                 i.key_pressed(egui::Key::Enter),
                 copy_ev,
-                ctrl && i.key_pressed(egui::Key::S),
+                ctrl && !shift && i.key_pressed(egui::Key::S),
+                ctrl && shift && i.key_pressed(egui::Key::S),
                 ctrl && !shift && i.key_pressed(egui::Key::Z),
                 ctrl && ((shift && i.key_pressed(egui::Key::Z)) || i.key_pressed(egui::Key::Y)),
                 i.key_pressed(egui::Key::Delete),
                 key,
                 ctrl && i.key_pressed(egui::Key::P),
                 ctrl && i.key_pressed(egui::Key::O),
+                ctrl && i.key_pressed(egui::Key::A),
+                !ctrl
+                    && !alt
+                    && (i.key_pressed(egui::Key::C)
+                        || i.events.iter().any(
+                            |e| matches!(e, egui::Event::Text(t) if t.eq_ignore_ascii_case("c")),
+                        )),
+                i.pointer.latest_pos(),
+                i.focused || i.pointer.hover_pos().is_some(),
             )
         });
-        if esc {
+        if esc && self.eyedropper {
+            self.eyedropper = false;
+        } else if esc {
             Self::close_all(ctx);
         } else if enter || copy {
             self.do_primary(ctx);
+        } else if save_as {
+            self.do_save_as(ctx);
         } else if save {
             self.do_save(ctx);
         } else if pin {
             self.do_pin(ctx);
         } else if open {
             self.do_open_with(ctx);
+        } else if select_all && (here || (win == 0 && self.screens.len() == 1)) {
+            self.select_all(m);
+        } else if pick_color && (here || (win == 0 && self.screens.len() == 1)) {
+            if let Some(p) = ptr {
+                self.do_pick_color(ctx, m, p);
+            }
         } else if redo {
             self.redo_action();
         } else if undo {
@@ -667,6 +803,7 @@ impl App {
             self.delete_picked();
         }
         if let Some(n) = key {
+            self.eyedropper = false;
             self.tool = TOOLS[n].tool;
         }
     }
@@ -715,11 +852,12 @@ impl App {
         if ctx.input(|i| i.viewport().close_requested()) {
             Self::close_all(ctx);
         }
-        self.shortcuts(ctx);
+        self.poll_save_as(ctx);
+        let m = self.screen_for_window(ctx, win);
+        self.shortcuts(ctx, win, m);
         if self.tool != Tool::Select {
             self.picked = None;
         }
-        let m = self.screen_for_window(ctx, win);
 
         let mut info = None;
         egui::CentralPanel::default()
@@ -782,7 +920,16 @@ impl App {
         );
 
         // --- interação ---
-        if resp.drag_started() && self.tool == Tool::Select && self.active != Some(m) {
+        if self.eyedropper && resp.clicked() {
+            if let Some(p) = resp.interact_pointer_pos() {
+                self.do_pick_color(&ctx, m, p);
+            }
+        }
+        if resp.drag_started()
+            && self.tool == Tool::Select
+            && self.active != Some(m)
+            && !self.eyedropper
+        {
             self.activate(m);
         }
         let mine = self.active == Some(m);
@@ -812,7 +959,7 @@ impl App {
                 }
             };
 
-            if resp.drag_started() {
+            if resp.drag_started() && !self.eyedropper {
                 self.message = None;
                 if let Some(start) = origin {
                     let on_handle = self
@@ -995,6 +1142,7 @@ impl App {
             if resp.hovered() {
                 let hover = ctx.pointer_hover_pos().map(to_i);
                 let icon = match (hover, self.sel) {
+                    _ if self.eyedropper => CursorIcon::Crosshair,
                     (Some(h), Some(s)) => {
                         if matches!(self.drag, Some(Drag::MoveAnnot { .. })) {
                             CursorIcon::Grabbing
@@ -1105,7 +1253,11 @@ impl App {
         } else {
             self.active.is_none()
         };
-        if choosing && self.cfg.appearance.magnifier && (resp.hovered() || resp.dragged()) {
+        let choosing = choosing || self.eyedropper;
+        if choosing
+            && (self.cfg.appearance.magnifier || self.eyedropper)
+            && (resp.hovered() || resp.dragged())
+        {
             if let Some(ptr) = ctx.pointer_latest_pos() {
                 self.loupe(&ctx, &painter, m, screen, scale, ptr);
             }
@@ -1174,7 +1326,9 @@ fn draw_annot(
         }
         Shape::Rect(s, e) => {
             let r = Rect::from_two_pos(pt(s), pt(e));
-            if dash.is_some() {
+            if a.filled {
+                p.rect_filled(r, 0.0, col);
+            } else if dash.is_some() {
                 let pts = vec![
                     r.left_top(),
                     r.right_top(),
@@ -1189,7 +1343,13 @@ fn draw_annot(
         }
         Shape::Ellipse(s, e) => {
             let r = Rect::from_two_pos(pt(s), pt(e));
-            if dash.is_some() {
+            if a.filled {
+                p.add(egui::epaint::EllipseShape::filled(
+                    r.center(),
+                    r.size() / 2.0,
+                    col,
+                ));
+            } else if dash.is_some() {
                 let (c, rad) = (r.center(), r.size() / 2.0);
                 let pts = (0..=96)
                     .map(|i| {
@@ -1268,6 +1428,30 @@ fn draw_annot(
             }
         }
     }
+}
+
+#[cfg(target_os = "linux")]
+fn pick_save_file(
+    title: &str,
+    current_name: &str,
+    dir: Option<&std::path::Path>,
+) -> Option<std::path::PathBuf> {
+    use ashpd::desktop::file_chooser::SelectedFiles;
+    let mut req = SelectedFiles::save_file()
+        .title(title)
+        .current_name(current_name)
+        .modal(true);
+    if let Some(d) = dir.filter(|p| p.is_dir()) {
+        req = req.current_folder(d).ok()?;
+    }
+    let resp = pollster::block_on(async { req.send().await?.response() }).ok()?;
+    let uri = resp.uris().first()?.to_string();
+    url::Url::parse(&uri).ok()?.to_file_path().ok()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn pick_save_file(_: &str, _: &str, _: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
+    None
 }
 
 #[cfg(test)]

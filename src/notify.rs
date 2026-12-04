@@ -191,6 +191,7 @@ mod tests {
         Plan {
             copy,
             saved: saved.then(|| PathBuf::from("/tmp/Capturas/Captura_1.png")),
+            text: None,
             notify: true,
             preview: true,
             files: Files::default(),

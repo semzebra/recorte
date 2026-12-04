@@ -521,4 +521,10 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Seleccionar todo el monitor",
     ),
     ("Salvar como…", "Save as…", "Guardar como…"),
+    ("Cor copiada.", "Color copied.", "Color copiado."),
+    (
+        "Copiar cor sob o cursor",
+        "Copy color under cursor",
+        "Copiar color bajo el cursor",
+    ),
 ];

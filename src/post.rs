@@ -21,6 +21,9 @@ pub struct Plan {
     /// Arquivo já gravado, se houver.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub saved: Option<PathBuf>,
+    /// Texto a copiar em vez de imagem (ex.: código hex da cor).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
     pub notify: bool,
     pub preview: bool,
     /// Para o botão "Salvar" da notificação.
@@ -59,6 +62,7 @@ pub fn finish(img: &RgbaImage, cfg: &Config, action: Action) -> Result<Option<Pa
     let plan = Plan {
         copy,
         saved: saved.clone(),
+        text: None,
         notify: cfg.after.notify,
         preview: cfg.after.notify_preview,
         files: cfg.files.clone(),
@@ -76,6 +80,7 @@ pub fn finish_at(img: &RgbaImage, cfg: &Config, path: &std::path::Path) -> Resul
     let plan = Plan {
         copy: false,
         saved: Some(saved.clone()),
+        text: None,
         notify: cfg.after.notify,
         preview: cfg.after.notify_preview,
         files: cfg.files.clone(),
@@ -85,6 +90,20 @@ pub fn finish_at(img: &RgbaImage, cfg: &Config, path: &std::path::Path) -> Resul
         crate::feedback::shutter();
     }
     Ok(saved)
+}
+
+/// Copia um código de cor para a área de transferência via processo filho e notifica.
+pub fn finish_color(hex: &str, cfg: &Config) -> Result<(), String> {
+    let plan = Plan {
+        copy: true,
+        saved: None,
+        text: Some(hex.to_string()),
+        notify: cfg.after.notify,
+        preview: false,
+        files: cfg.files.clone(),
+    };
+    let empty = RgbaImage::new(0, 0);
+    run(&empty, &plan)
 }
 
 #[cfg(target_os = "linux")]
@@ -110,7 +129,9 @@ fn run(img: &RgbaImage, plan: &Plan) -> Result<(), String> {
 
 #[cfg(not(target_os = "linux"))]
 fn run(img: &RgbaImage, plan: &Plan) -> Result<(), String> {
-    if plan.copy {
+    if let Some(txt) = &plan.text {
+        crate::clip::copy_text(txt)?;
+    } else if plan.copy {
         crate::clip::copy(img)?;
     }
     Ok(())
@@ -167,12 +188,20 @@ pub fn child_main() {
     };
     let img = Arc::new(img);
 
-    let clip = plan.copy.then(|| {
-        let img = Arc::clone(&img);
-        std::thread::spawn(move || crate::clip::hold(&img))
-    });
+    let clip = if let Some(txt) = plan.text.clone() {
+        Some(std::thread::spawn(move || crate::clip::hold_text(&txt)))
+    } else {
+        plan.copy.then(|| {
+            let img = Arc::clone(&img);
+            std::thread::spawn(move || crate::clip::hold(&img))
+        })
+    };
     if plan.notify {
-        crate::notify::after_capture(&plan, &img);
+        if let Some(txt) = &plan.text {
+            crate::notify::simple(crate::i18n::t("Cor copiada."), txt);
+        } else {
+            crate::notify::after_capture(&plan, &img);
+        }
     }
     // Segue vivo só enquanto o clipboard for nosso.
     if let Some(t) = clip {
@@ -192,6 +221,7 @@ mod tests {
         Plan {
             copy: true,
             saved: Some(PathBuf::from("/tmp/x/a.png")),
+            text: None,
             notify: true,
             preview: false,
             files: Files::default(),

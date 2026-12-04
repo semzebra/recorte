@@ -20,6 +20,9 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 - Salvar em JPG não copia a imagem inteira antes de converter.
 - Dependências duplicadas removidas (`tiny-skia` e `x11rb`) e LTO completo no pacote: o `.deb` caiu de 4,2 MB para 4,0 MB.
 
+### Alterado
+- Datas dos nomes de arquivo agora usam a biblioteca `jiff` no lugar de `chrono` (sem manutenção). O formato dos nomes não muda.
+
 ### Removido
 - Migração automática de instalações antigas com o nome "dprint" no `install.sh`.
 

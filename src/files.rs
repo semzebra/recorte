@@ -4,17 +4,17 @@
 //! Onde e como o arquivo da captura é salvo: nome, pasta, formato e qualidade.
 
 use crate::config::{Files, Format};
-use chrono::{DateTime, Local};
 use image::buffer::ConvertBuffer;
 use image::{ExtendedColorType, ImageEncoder, RgbaImage};
 use image::{codecs::jpeg::JpegEncoder, codecs::png::PngEncoder, codecs::webp::WebPEncoder};
+use jiff::ZonedDateTime;
 use std::path::{Path, PathBuf};
 
 /// Troca {data}, {hora} e {contador} no modelo do nome.
-pub fn expand(template: &str, now: &DateTime<Local>, counter: u32) -> String {
+pub fn expand(template: &str, now: &ZonedDateTime, counter: u32) -> String {
     template
-        .replace("{data}", &now.format("%Y-%m-%d").to_string())
-        .replace("{hora}", &now.format("%H-%M-%S").to_string())
+        .replace("{data}", &now.strftime("%Y-%m-%d").to_string())
+        .replace("{hora}", &now.strftime("%H-%M-%S").to_string())
         .replace("{contador}", &counter.to_string())
 }
 
@@ -35,10 +35,10 @@ pub fn sanitize(name: &str) -> String {
 }
 
 /// Caminho do arquivo a gravar. Nunca devolve um que já exista (`exists` decide).
-pub fn target_path(cfg: &Files, now: &DateTime<Local>, exists: &dyn Fn(&Path) -> bool) -> PathBuf {
+pub fn target_path(cfg: &Files, now: &ZonedDateTime, exists: &dyn Fn(&Path) -> bool) -> PathBuf {
     let mut dir = cfg.resolved_dir();
     if cfg.month_folders {
-        dir = dir.join(now.format("%Y-%m").to_string());
+        dir = dir.join(now.strftime("%Y-%m").to_string());
     }
     let ext = cfg.format.ext();
     let has_counter = cfg.name.contains("{contador}");
@@ -104,7 +104,9 @@ pub fn save(img: &RgbaImage, cfg: &Files) -> Result<PathBuf, String> {
     // o nome e gravar (ou é um link), tenta o próximo nome livre.
     let mut tries = 0;
     loop {
-        let path = target_path(cfg, &Local::now(), &|p| p.exists() || p.is_symlink());
+        let path = target_path(cfg, &ZonedDateTime::now(), &|p| {
+            p.exists() || p.is_symlink()
+        });
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)
                 .map_err(|e| format!("não consegui criar {}: {e}", dir.display()))?;
@@ -127,7 +129,7 @@ pub fn save(img: &RgbaImage, cfg: &Files) -> Result<PathBuf, String> {
 
 /// Nome de exemplo para a prévia na tela de configurações.
 pub fn preview(cfg: &Files) -> String {
-    let p = target_path(cfg, &Local::now(), &|_| false);
+    let p = target_path(cfg, &ZonedDateTime::now(), &|_| false);
     p.file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default()
@@ -136,11 +138,13 @@ pub fn preview(cfg: &Files) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use chrono::TimeZone;
     use image::Rgba;
 
-    fn when() -> DateTime<Local> {
-        Local.with_ymd_and_hms(2026, 12, 2, 10, 32, 15).unwrap()
+    fn when() -> ZonedDateTime {
+        jiff::civil::date(2026, 12, 2)
+            .at(10, 32, 15, 0)
+            .to_zoned_datetime(jiff::tz::TimeZone::system())
+            .unwrap()
     }
 
     fn cfg(name: &str) -> Files {

@@ -50,7 +50,7 @@ pub fn is_temp(path: &Path, prefix: &str) -> bool {
 /// Grava a imagem como PNG na pasta de cache e devolve o caminho.
 pub fn save_temp(img: &RgbaImage, prefix: &str) -> Result<PathBuf, String> {
     let dir = private_cache_dir()?;
-    let stamp = chrono::Local::now().format("%Y%m%d-%H%M%S-%3f");
+    let stamp = jiff::ZonedDateTime::now().strftime("%Y%m%d-%H%M%S-%3f");
     let path = dir.join(format!("{prefix}-{stamp}.png"));
     img.save_with_format(&path, image::ImageFormat::Png)
         .map_err(|e| e.to_string())?;

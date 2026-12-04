@@ -520,4 +520,5 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Select the entire monitor",
         "Seleccionar todo el monitor",
     ),
+    ("Salvar como…", "Save as…", "Guardar como…"),
 ];

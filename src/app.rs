@@ -175,6 +175,8 @@ pub struct App {
     toolbar_size: egui::Vec2,
     popover_size: egui::Vec2,
     message: Option<String>,
+    /// Seletor de arquivo aberto em segundo plano ("Salvar como…").
+    save_as_rx: Option<std::sync::mpsc::Receiver<Option<std::path::PathBuf>>>,
     /// Instante em que a captura foi confirmada: o clarão roda até fechar.
     closing: Option<std::time::Instant>,
 }
@@ -277,6 +279,7 @@ impl App {
             toolbar_size: egui::vec2(640.0, 52.0),
             popover_size: egui::vec2(300.0, 200.0),
             message: None,
+            save_as_rx: None,
             closing: None,
         }
     }
@@ -569,6 +572,52 @@ impl App {
         self.finish(ctx, post::Action::SaveOnly);
     }
 
+    /// Salvar como… (`Ctrl+Shift+S`): abre o seletor do sistema sem bloquear a interface.
+    fn do_save_as(&mut self, ctx: &egui::Context) {
+        if self.save_as_rx.is_some() || self.selection_px().is_none() {
+            return;
+        }
+        let title = t("Salvar como…");
+        let name = crate::files::preview(&self.cfg.files);
+        let dir = self.cfg.files.resolved_dir();
+        let (tx, rx) = std::sync::mpsc::channel();
+        self.save_as_rx = Some(rx);
+        std::thread::spawn(move || {
+            let _ = tx.send(pick_save_file(title, &name, Some(&dir)));
+        });
+        ctx.request_repaint();
+    }
+
+    fn poll_save_as(&mut self, ctx: &egui::Context) {
+        let Some(rx) = &self.save_as_rx else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok(Some(path)) => {
+                self.save_as_rx = None;
+                let Some(img) = self.export() else { return };
+                match post::finish_at(&img, &self.cfg, &path) {
+                    Ok(saved) => {
+                        println!("{}", saved.display());
+                        if self.cfg.after.feedback {
+                            self.closing = Some(std::time::Instant::now());
+                            ctx.request_repaint();
+                        } else {
+                            Self::close_all(ctx);
+                        }
+                    }
+                    Err(e) => self.message = Some(e),
+                }
+            }
+            Ok(None) | Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                self.save_as_rx = None;
+            }
+            Err(std::sync::mpsc::TryRecvError::Empty) => {
+                ctx.request_repaint_after(std::time::Duration::from_millis(80));
+            }
+        }
+    }
+
     fn finish(&mut self, ctx: &egui::Context, action: post::Action) {
         let Some(img) = self.export() else { return };
         match post::finish(&img, &self.cfg, action) {
@@ -638,8 +687,8 @@ impl App {
         if self.editing.is_some() || self.closing.is_some() {
             return;
         }
-        let (esc, enter, copy, save, undo, redo, delete, key, pin, open, select_all, here) = ctx
-            .input(|i| {
+        let (esc, enter, copy, save, save_as, undo, redo, delete, key, pin, open, select_all, here) =
+            ctx.input(|i| {
                 let ctrl = i.modifiers.command;
                 let shift = i.modifiers.shift;
                 let copy_ev = i.events.iter().any(|e| matches!(e, egui::Event::Copy))
@@ -653,7 +702,8 @@ impl App {
                     i.key_pressed(egui::Key::Escape),
                     i.key_pressed(egui::Key::Enter),
                     copy_ev,
-                    ctrl && i.key_pressed(egui::Key::S),
+                    ctrl && !shift && i.key_pressed(egui::Key::S),
+                    ctrl && shift && i.key_pressed(egui::Key::S),
                     ctrl && !shift && i.key_pressed(egui::Key::Z),
                     ctrl && ((shift && i.key_pressed(egui::Key::Z)) || i.key_pressed(egui::Key::Y)),
                     i.key_pressed(egui::Key::Delete),
@@ -668,6 +718,8 @@ impl App {
             Self::close_all(ctx);
         } else if enter || copy {
             self.do_primary(ctx);
+        } else if save_as {
+            self.do_save_as(ctx);
         } else if save {
             self.do_save(ctx);
         } else if pin {
@@ -732,6 +784,7 @@ impl App {
         if ctx.input(|i| i.viewport().close_requested()) {
             Self::close_all(ctx);
         }
+        self.poll_save_as(ctx);
         let m = self.screen_for_window(ctx, win);
         self.shortcuts(ctx, win, m);
         if self.tool != Tool::Select {
@@ -1293,6 +1346,30 @@ fn draw_annot(
             }
         }
     }
+}
+
+#[cfg(target_os = "linux")]
+fn pick_save_file(
+    title: &str,
+    current_name: &str,
+    dir: Option<&std::path::Path>,
+) -> Option<std::path::PathBuf> {
+    use ashpd::desktop::file_chooser::SelectedFiles;
+    let mut req = SelectedFiles::save_file()
+        .title(title)
+        .current_name(current_name)
+        .modal(true);
+    if let Some(d) = dir.filter(|p| p.is_dir()) {
+        req = req.current_folder(d).ok()?;
+    }
+    let resp = pollster::block_on(async { req.send().await?.response() }).ok()?;
+    let uri = resp.uris().first()?.to_string();
+    url::Url::parse(&uri).ok()?.to_file_path().ok()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn pick_save_file(_: &str, _: &str, _: Option<&std::path::Path>) -> Option<std::path::PathBuf> {
+    None
 }
 
 #[cfg(test)]

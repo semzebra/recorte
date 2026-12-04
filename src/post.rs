@@ -70,6 +70,23 @@ pub fn finish(img: &RgbaImage, cfg: &Config, action: Action) -> Result<Option<Pa
     Ok(saved)
 }
 
+/// Salva em um caminho escolhido pelo usuário e notifica/dá feedback.
+pub fn finish_at(img: &RgbaImage, cfg: &Config, path: &std::path::Path) -> Result<PathBuf, String> {
+    let saved = files::save_to(img, path, cfg.files.quality, cfg.files.format)?;
+    let plan = Plan {
+        copy: false,
+        saved: Some(saved.clone()),
+        notify: cfg.after.notify,
+        preview: cfg.after.notify_preview,
+        files: cfg.files.clone(),
+    };
+    run(img, &plan)?;
+    if cfg.after.feedback {
+        crate::feedback::shutter();
+    }
+    Ok(saved)
+}
+
 #[cfg(target_os = "linux")]
 fn run(img: &RgbaImage, plan: &Plan) -> Result<(), String> {
     if !plan.copy && !plan.notify {

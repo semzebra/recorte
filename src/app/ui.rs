@@ -189,8 +189,8 @@ impl App {
         let dropper = self.eyedropper;
         let can_undo = !self.history.is_empty();
         let can_redo = !self.redo.is_empty();
-        let show_swatch = options(self.tool).is_some_and(|o| o.color);
-        let swatch_color = self.style().color;
+        let show_swatch = options(self.panel_tool()).is_some_and(|o| o.color);
+        let swatch_color = self.current_style().color;
 
         #[allow(deprecated)]
         let out = egui::Area::new(egui::Id::new("toolbar"))
@@ -320,10 +320,11 @@ impl App {
 
     /// Opções da ferramenta atual (cor, tamanho, estilo, sombra), logo abaixo da barra.
     pub(super) fn popover(&mut self, ctx: &egui::Context, screen: Rect, sel: Rect, toolbar: Rect) {
-        let Some(o) = options(self.tool).filter(|_| self.popover_open) else {
+        let tool = self.panel_tool();
+        let Some(o) = options(tool).filter(|_| self.popover_open) else {
             return;
         };
-        let tool = self.tool;
+        let editing_picked = self.tool == Tool::Select;
         let name = TOOLS
             .iter()
             .find(|i| i.tool == tool)
@@ -350,8 +351,15 @@ impl App {
         );
         let pos = Pos2::new(x, y);
 
-        let Some(st) = self.styles.get_mut(&tool) else {
-            return;
+        let mut picked_style = self.current_style();
+        let before = picked_style;
+        let st = if editing_picked {
+            &mut picked_style
+        } else {
+            match self.styles.get_mut(&tool) {
+                Some(st) => st,
+                None => return,
+            }
         };
         #[allow(deprecated)]
         let out = egui::Area::new(egui::Id::new("popover"))
@@ -498,6 +506,17 @@ impl App {
                     });
             });
         self.popover_size = out.response.rect.size();
+        if editing_picked {
+            let now = picked_style;
+            if now.color != before.color
+                || now.width != before.width
+                || now.dash != before.dash
+                || now.shadow != before.shadow
+                || now.filled != before.filled
+            {
+                self.restyle_picked(now);
+            }
+        }
     }
 
     /// Dimensões e posição da seleção, acima do canto superior esquerdo.

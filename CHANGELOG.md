@@ -5,6 +5,9 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Adicionado
+- **Editar elementos já desenhados:** com a ferramenta Mover, o elemento escolhido ganha alças para redimensionar (pontas de linha e seta, cantos de retângulo, círculo, marca-texto, pixelar e lápis), e o painel de cor, espessura, estilo e sombra passa a alterar esse elemento. Redimensionar e mudar a aparência entram no Ctrl+Z e no Ctrl+Shift+Z.
+
 ## [0.3.0] - 2026-12-03
 
 ### Adicionado

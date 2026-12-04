@@ -35,6 +35,16 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Borrar el elemento seleccionado",
     ),
     (
+        "Elemento escolhido",
+        "Selected element",
+        "Elemento seleccionado",
+    ),
+    (
+        "Arraste as alças para redimensionar; cor e estilo no painel",
+        "Drag the handles to resize; color and style in the panel",
+        "Arrastra los tiradores para cambiar el tamaño; color y estilo en el panel",
+    ),
+    (
         "Espaço (ao arrastar)",
         "Space (while dragging)",
         "Espacio (al arrastrar)",

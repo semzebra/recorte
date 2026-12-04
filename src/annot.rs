@@ -42,6 +42,15 @@ pub enum Shape {
     },
 }
 
+/// Alça de redimensionar de uma anotação: onde está, o ponto que fica parado e, em linhas e
+/// setas, se é a primeira ponta.
+#[derive(Clone, Copy, Debug)]
+pub struct AnnotHandle {
+    pub pos: P,
+    pub anchor: P,
+    pub first: bool,
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Dash {
@@ -200,6 +209,114 @@ impl Annot {
             }
             Shape::Text { pos, .. } | Shape::Number { pos, .. } => shift(pos, d),
         }
+    }
+
+    /// Ferramenta que cria este tipo de anotação (para mostrar suas opções ao editá-la).
+    pub fn tool(&self) -> Tool {
+        match self.shape {
+            Shape::Pen(_) => Tool::Pen,
+            Shape::Line(..) => Tool::Line,
+            Shape::Arrow(..) => Tool::Arrow,
+            Shape::Rect(..) => Tool::Rect,
+            Shape::Ellipse(..) => Tool::Ellipse,
+            Shape::Highlight(..) => Tool::Highlight,
+            Shape::Pixelate(..) => Tool::Pixelate,
+            Shape::Text { .. } => Tool::Text,
+            Shape::Number { .. } => Tool::Number,
+        }
+    }
+
+    /// Alças para redimensionar: pontas de linha e seta, cantos das demais formas
+    /// (texto e número não têm alças: o tamanho vem da espessura).
+    pub fn handles(&self) -> Vec<AnnotHandle> {
+        let corners = |r: [f32; 4]| {
+            let c = [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]];
+            (0..4)
+                .map(|i| AnnotHandle {
+                    pos: c[i],
+                    anchor: c[(i + 2) % 4],
+                    first: false,
+                })
+                .collect::<Vec<_>>()
+        };
+        match &self.shape {
+            Shape::Line(a, b) | Shape::Arrow(a, b) => vec![
+                AnnotHandle {
+                    pos: *a,
+                    anchor: *b,
+                    first: true,
+                },
+                AnnotHandle {
+                    pos: *b,
+                    anchor: *a,
+                    first: false,
+                },
+            ],
+            Shape::Rect(a, b)
+            | Shape::Ellipse(a, b)
+            | Shape::Highlight(a, b)
+            | Shape::Pixelate(a, b) => corners(norm(*a, *b)),
+            Shape::Pen(v) if v.len() > 1 => {
+                let r = v
+                    .iter()
+                    .fold([f32::MAX, f32::MAX, f32::MIN, f32::MIN], |r, p| {
+                        [
+                            r[0].min(p[0]),
+                            r[1].min(p[1]),
+                            r[2].max(p[0]),
+                            r[3].max(p[1]),
+                        ]
+                    });
+                corners(r)
+            }
+            _ => vec![],
+        }
+    }
+
+    /// Arrasta a alça `h` (calculada sobre `orig`, a anotação antes do arrasto) até `to`.
+    pub fn resize_from(&mut self, orig: &Annot, h: AnnotHandle, to: P) {
+        self.shape = match &orig.shape {
+            Shape::Line(..) | Shape::Arrow(..) => {
+                let (a, b) = if h.first {
+                    (to, h.anchor)
+                } else {
+                    (h.anchor, to)
+                };
+                match orig.shape {
+                    Shape::Line(..) => Shape::Line(a, b),
+                    _ => Shape::Arrow(a, b),
+                }
+            }
+            Shape::Rect(..) => Shape::Rect(h.anchor, to),
+            Shape::Ellipse(..) => Shape::Ellipse(h.anchor, to),
+            Shape::Highlight(..) => Shape::Highlight(h.anchor, to),
+            Shape::Pixelate(..) => Shape::Pixelate(h.anchor, to),
+            Shape::Pen(v) => {
+                // Escala o traço: a âncora fica parada e a alça vai até `to`.
+                let k = |from: f32, anchor: f32, to: f32| {
+                    if (from - anchor).abs() < 1e-3 {
+                        1.0
+                    } else {
+                        (to - anchor) / (from - anchor)
+                    }
+                };
+                let (kx, ky) = (
+                    k(h.pos[0], h.anchor[0], to[0]),
+                    k(h.pos[1], h.anchor[1], to[1]),
+                );
+                Shape::Pen(
+                    v.iter()
+                        .map(|p| {
+                            [
+                                h.anchor[0] + (p[0] - h.anchor[0]) * kx,
+                                h.anchor[1] + (p[1] - h.anchor[1]) * ky,
+                            ]
+                        })
+                        .collect(),
+                )
+            }
+            other => other.clone(),
+        };
     }
 
     /// Caixa que envolve a anotação: [esquerda, topo, direita, base].
@@ -735,6 +852,70 @@ mod tests {
             });
         assert!(center_white, "o dígito (branco) aparece sobre o vermelho");
         assert_eq!(out.get_pixel(5, 5).0, [255, 255, 255, 255]);
+    }
+
+    #[test]
+    fn rect_handles_resize_from_the_opposite_corner() {
+        let orig = Annot::new(Shape::Rect([10.0, 10.0], [50.0, 30.0]), [0, 0, 0, 255], 2.0);
+        let hs = orig.handles();
+        assert_eq!(hs.len(), 4);
+        let br = hs.iter().find(|h| h.pos == [50.0, 30.0]).unwrap();
+        assert_eq!(br.anchor, [10.0, 10.0]);
+        let mut a = orig.clone();
+        a.resize_from(&orig, *br, [80.0, 60.0]);
+        let Shape::Rect(p, q) = a.shape else { panic!() };
+        assert_eq!(norm(p, q), [10.0, 10.0, 80.0, 60.0]);
+    }
+
+    #[test]
+    fn line_handle_moves_only_its_end() {
+        let orig = Annot::new(Shape::Arrow([0.0, 0.0], [10.0, 10.0]), [0, 0, 0, 255], 2.0);
+        let h = orig.handles()[0];
+        let mut a = orig.clone();
+        a.resize_from(&orig, h, [-5.0, 2.0]);
+        let Shape::Arrow(p, q) = a.shape else {
+            panic!()
+        };
+        assert_eq!((p, q), ([-5.0, 2.0], [10.0, 10.0]));
+    }
+
+    #[test]
+    fn pen_scales_around_the_anchor() {
+        let orig = Annot::new(
+            Shape::Pen(vec![[0.0, 0.0], [10.0, 5.0], [20.0, 10.0]]),
+            [0, 0, 0, 255],
+            2.0,
+        );
+        let h = *orig
+            .handles()
+            .iter()
+            .find(|h| h.pos == [20.0, 10.0])
+            .unwrap();
+        let mut a = orig.clone();
+        a.resize_from(&orig, h, [40.0, 10.0]);
+        let Shape::Pen(v) = a.shape else { panic!() };
+        assert_eq!(v, vec![[0.0, 0.0], [20.0, 5.0], [40.0, 10.0]]);
+    }
+
+    #[test]
+    fn text_and_number_have_no_handles() {
+        let t = Annot::new(
+            Shape::Text {
+                pos: [0.0; 2],
+                text: "a".into(),
+            },
+            [0; 4],
+            4.0,
+        );
+        let n = Annot::new(
+            Shape::Number {
+                pos: [0.0; 2],
+                n: 1,
+            },
+            [0; 4],
+            4.0,
+        );
+        assert!(t.handles().is_empty() && n.handles().is_empty());
     }
 
     #[test]

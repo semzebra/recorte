@@ -115,7 +115,7 @@ ferramenta lembra a própria cor, espessura e estilo, que ficam no painel logo a
 
 | Ferramenta | Tecla | Observações |
 |---|---|---|
-| Mover | 1 ou M | arraste elementos, a seleção (por dentro) ou as alças; clique escolhe, `Delete` apaga |
+| Mover | 1 ou M | arraste elementos, a seleção (por dentro) ou as alças; clique escolhe, `Delete` apaga; o elemento escolhido ganha alças para redimensionar e o painel muda sua cor e estilo |
 | Lápis | 2 | desenho livre |
 | Linha | 3 | sólida, tracejada ou pontilhada |
 | Seta | 4 | idem |

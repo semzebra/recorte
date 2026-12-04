@@ -49,7 +49,7 @@ const PRESETS: [&str; 6] = [
     "<Super><Shift>s",
 ];
 
-const EDITOR_KEYS: [(&str, &str); 15] = [
+const EDITOR_KEYS: [(&str, &str); 16] = [
     ("Enter  ·  Ctrl+C", n("Copiar e sair")),
     ("C", n("Copiar cor sob o cursor")),
     ("Ctrl+A", n("Selecionar o monitor inteiro")),
@@ -63,6 +63,10 @@ const EDITOR_KEYS: [(&str, &str); 15] = [
     ("1 … 0", n("Escolher a ferramenta")),
     ("M", n("Mover elementos (e a seleção)")),
     ("Delete", n("Apagar o elemento escolhido")),
+    (
+        n("Elemento escolhido"),
+        n("Arraste as alças para redimensionar; cor e estilo no painel"),
+    ),
     (n("Espaço (ao arrastar)"), n("Mover a seleção inteira")),
     (
         n("Shift (ao arrastar)"),

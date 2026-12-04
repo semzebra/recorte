@@ -49,8 +49,9 @@ const PRESETS: [&str; 6] = [
     "<Super><Shift>s",
 ];
 
-const EDITOR_KEYS: [(&str, &str); 12] = [
+const EDITOR_KEYS: [(&str, &str); 13] = [
     ("Enter  ·  Ctrl+C", n("Copiar e sair")),
+    ("Ctrl+A", n("Selecionar o monitor inteiro")),
     ("Ctrl+S", n("Salvar em arquivo")),
     ("Ctrl+P", n("Fixar a captura na tela")),
     ("Ctrl+O", n("Abrir em outro programa")),

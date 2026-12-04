@@ -515,4 +515,9 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ),
     ("Contorno", "Outline", "Contorno"),
     ("Preenchido", "Filled", "Relleno"),
+    (
+        "Selecionar o monitor inteiro",
+        "Select the entire monitor",
+        "Seleccionar todo el monitor",
+    ),
 ];

@@ -19,6 +19,13 @@ pub enum Mode {
     Pin,
 }
 
+/// Onde gravar a captura quando especificada na linha de comando.
+#[derive(Debug, PartialEq, Eq, Clone)]
+pub enum OutputTarget {
+    File(std::path::PathBuf),
+    Stdout,
+}
+
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub struct Cli {
     pub mode: Mode,
@@ -28,6 +35,8 @@ pub struct Cli {
     pub fullscreen: bool,
     /// `None`: sem a opção. `Some(None)`: `--delay` sem número. `Some(Some(n))`: `--delay n`.
     pub delay: Option<Option<u32>>,
+    /// Destino explícito (`-o`/`--output` ou `--stdout`).
+    pub output: Option<OutputTarget>,
 }
 
 /// Espera usada por `--delay` sem número quando o atraso das configurações é 0.
@@ -67,7 +76,7 @@ impl CliError {
 
 /// Texto de `--help`, no idioma atual.
 pub fn usage() -> String {
-    let opts: [(String, &str); 5] = [
+    let opts: [(String, &str); 7] = [
         (
             "(sem opções)".to_string(),
             t("escolhe uma região e abre o editor"),
@@ -79,6 +88,14 @@ pub fn usage() -> String {
         (
             format!("--delay [{}]", t("SEGUNDOS")),
             t("espera antes de capturar; sem número, usa o atraso das"),
+        ),
+        (
+            format!("-o, --output {}", t("ARQUIVO")),
+            t("salva no arquivo indicado (ou - para stdout em PNG)"),
+        ),
+        (
+            "--stdout".to_string(),
+            t("envia a captura em PNG para stdout"),
         ),
         (
             "--settings".to_string(),
@@ -121,6 +138,7 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Cli, CliError> {
         file: None,
         fullscreen: false,
         delay: None,
+        output: None,
     };
     let mut it = args.into_iter().peekable();
     while let Some(a) = it.next() {
@@ -140,6 +158,15 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Cli, CliError> {
                 );
             }
             "--fullscreen" | "--screen" => cli.fullscreen = true,
+            "--stdout" => cli.output = Some(OutputTarget::Stdout),
+            "-o" | "--output" => {
+                let target = it.next().ok_or_else(|| CliError::Unknown(a.clone()))?;
+                cli.output = Some(if target == "-" {
+                    OutputTarget::Stdout
+                } else {
+                    OutputTarget::File(target.into())
+                });
+            }
             "--delay" => {
                 // O número é opcional.
                 let n = match it.peek().and_then(|v| v.parse::<u32>().ok()) {
@@ -157,6 +184,12 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Cli, CliError> {
                 if let Some(v) = other.strip_prefix("--delay=") {
                     let n: u32 = v.parse().map_err(|_| CliError::BadDelay(v.to_string()))?;
                     cli.delay = Some(Some(n));
+                } else if let Some(v) = other.strip_prefix("--output=") {
+                    cli.output = Some(if v == "-" {
+                        OutputTarget::Stdout
+                    } else {
+                        OutputTarget::File(v.into())
+                    });
                 } else {
                     return Err(CliError::Unknown(other.to_string()));
                 }
@@ -197,9 +230,28 @@ mod tests {
                 mode: Mode::Capture,
                 file: None,
                 fullscreen: false,
-                delay: None
+                delay: None,
+                output: None,
             }
         );
+    }
+
+    #[test]
+    fn output_targets() {
+        assert_eq!(
+            p(&["-o", "/tmp/a.png"]).unwrap().output,
+            Some(OutputTarget::File("/tmp/a.png".into()))
+        );
+        assert_eq!(
+            p(&["--output=/tmp/b.jpg"]).unwrap().output,
+            Some(OutputTarget::File("/tmp/b.jpg".into()))
+        );
+        assert_eq!(
+            p(&["--output", "-"]).unwrap().output,
+            Some(OutputTarget::Stdout)
+        );
+        assert_eq!(p(&["--stdout"]).unwrap().output, Some(OutputTarget::Stdout));
+        assert!(matches!(p(&["--output"]), Err(CliError::Unknown(_))));
     }
 
     #[test]
@@ -279,6 +331,7 @@ mod tests {
             file: None,
             fullscreen: false,
             delay: d,
+            output: None,
         }
     }
 

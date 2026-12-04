@@ -175,6 +175,8 @@ pub struct App {
     toolbar_size: egui::Vec2,
     popover_size: egui::Vec2,
     message: Option<String>,
+    /// Destino explícito via linha de comando (`-o`/`--output`/`--stdout`).
+    output: Option<crate::cli::OutputTarget>,
     /// Seletor de arquivo aberto em segundo plano ("Salvar como…").
     save_as_rx: Option<std::sync::mpsc::Receiver<Option<std::path::PathBuf>>>,
     /// Instante em que a captura foi confirmada: o clarão roda até fechar.
@@ -239,6 +241,7 @@ impl App {
         ctx: &egui::Context,
         pieces: Vec<(RgbaImage, Option<[f32; 4]>)>,
         cfg: Config,
+        output: Option<crate::cli::OutputTarget>,
     ) -> Self {
         theme::set(Palette::from_config(&cfg.appearance));
         theme::apply(ctx);
@@ -279,6 +282,7 @@ impl App {
             toolbar_size: egui::vec2(640.0, 52.0),
             popover_size: egui::vec2(300.0, 200.0),
             message: None,
+            output,
             save_as_rx: None,
             closing: None,
         }
@@ -620,12 +624,20 @@ impl App {
 
     fn finish(&mut self, ctx: &egui::Context, action: post::Action) {
         let Some(img) = self.export() else { return };
-        match post::finish(&img, &self.cfg, action) {
+        let res = match &self.output {
+            Some(crate::cli::OutputTarget::Stdout) => crate::write_png_stdout(&img).map(|()| None),
+            Some(crate::cli::OutputTarget::File(path)) => {
+                crate::files::save_to(&img, path, self.cfg.files.quality, self.cfg.files.format)
+                    .map(Some)
+            }
+            None => post::finish(&img, &self.cfg, action),
+        };
+        match res {
             Ok(saved) => {
                 if let Some(p) = saved {
                     println!("{}", p.display());
                 }
-                if self.cfg.after.feedback {
+                if self.output.is_none() && self.cfg.after.feedback {
                     self.closing = Some(std::time::Instant::now());
                     ctx.request_repaint();
                 } else {

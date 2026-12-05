@@ -121,11 +121,6 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Copiar al portapapeles",
     ),
     (
-        "Ao confirmar com Enter ou com o botão Copiar",
-        "When confirming with Enter or the Copy button",
-        "Al confirmar con Enter o con el botón Copiar",
-    ),
-    (
         "Salvar arquivo automaticamente",
         "Save file automatically",
         "Guardar archivo automáticamente",
@@ -141,9 +136,9 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Abrir el editor de anotaciones",
     ),
     (
-        "Desligado: copia e sai assim que você solta a seleção",
-        "Off: copies and exits as soon as you release the selection",
-        "Desactivado: copia y sale en cuanto sueltas la selección",
+        "Desligado: executa a ação principal assim que você solta a seleção",
+        "Off: runs the main action as soon as you release the selection",
+        "Desactivado: ejecuta la acción principal en cuanto sueltas la selección",
     ),
     (
         "Notificação com prévia e ações rápidas",
@@ -533,6 +528,24 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ("Abrir com…", "Open with…", "Abrir con…"),
     ("Monitor inteiro", "Whole monitor", "Monitor completo"),
     ("Mais ações", "More actions", "Más acciones"),
+    ("Ação principal", "Main action", "Acción principal"),
+    ("Fixar", "Pin", "Fijar"),
+    ("Enter ou", "Enter or", "Enter o"),
+    (
+        "Ação principal (escolhida em Geral)",
+        "Main action (chosen in General)",
+        "Acción principal (elegida en General)",
+    ),
+    (
+        "Dispara com Enter e ganha o botão em destaque; as outras ficam no menu ⋯ e nos atalhos",
+        "Runs with Enter and gets the highlighted button; the others stay in the ⋯ menu and shortcuts",
+        "Se ejecuta con Enter y recibe el botón destacado; las demás quedan en el menú ⋯ y en los atajos",
+    ),
+    (
+        "Ao copiar: Ctrl+C, o botão Copiar ou o Enter, se Copiar for a ação principal",
+        "When copying: Ctrl+C, the Copy button, or Enter if Copy is the main action",
+        "Al copiar: Ctrl+C, el botón Copiar o Enter, si Copiar es la acción principal",
+    ),
     (
         "Começar com uma região selecionada",
         "Start with a region selected",

@@ -144,6 +144,32 @@ pub fn segmented_rtl<T: PartialEq + Copy>(
     segmented(ui, value, &reversed)
 }
 
+/// Lista suspensa (uma opção por vez) no estilo dos campos do tema.
+pub fn dropdown<T: PartialEq + Copy>(
+    ui: &mut egui::Ui,
+    id: &str,
+    value: &mut T,
+    items: &[(T, &str)],
+) -> bool {
+    let mut changed = false;
+    let current = items
+        .iter()
+        .find(|(v, _)| v == value)
+        .map_or("", |(_, l)| *l);
+    egui::ComboBox::from_id_salt(id)
+        .selected_text(RichText::new(current).color(theme::text()))
+        .width(170.0)
+        .show_ui(ui, |ui| {
+            for (v, label) in items {
+                if ui.selectable_label(*value == *v, *label).clicked() {
+                    *value = *v;
+                    changed = true;
+                }
+            }
+        });
+    changed
+}
+
 /// Bolinha de cor selecionável.
 pub fn swatch(ui: &mut egui::Ui, color: Color32, selected: bool, size: f32) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());

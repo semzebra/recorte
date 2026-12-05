@@ -128,7 +128,7 @@ ferramenta lembra a própria cor, espessura e estilo, que ficam no painel logo a
 
 Texto, números e traços aceitam **sombra**.
 
-Teclas: `Enter` ou `Ctrl+C` copia e sai · `Ctrl+S` salva · `Ctrl+P` fixa na tela · `Ctrl+O` abre em outro programa · `Ctrl+Z` desfaz · `Ctrl+Shift+Z` ou
+Teclas: `Enter` dispara a ação principal (copiar, por padrão; escolha em Configurações > Geral) · `Ctrl+C` copia e sai · `Ctrl+S` salva · `Ctrl+P` fixa na tela · `Ctrl+O` abre em outro programa · `Ctrl+Z` desfaz · `Ctrl+Shift+Z` ou
 `Ctrl+Y` refaz · `Esc` cancela. Ao arrastar: `Espaço` move a seleção inteira · `Shift` mantém a
 proporção (quadrado, ou linhas em múltiplos de 45°).
 

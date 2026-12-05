@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Valdecir Junior
 
 use crate::annot::{self, Annot, AnnotHandle, Dash, P, Shape, Tool};
-use crate::config::{self, Config, ToolCfg};
+use crate::config::{self, Config, Primary, ToolCfg};
 use crate::i18n::t;
 use crate::icons::Icon;
 use crate::post;
@@ -711,8 +711,19 @@ impl App {
         )
     }
 
-    /// Enter ou botão Copiar: faz o que estiver ligado em Configurações > Geral.
+    /// Enter ou botão em destaque: a ação principal escolhida em Configurações > Geral.
     fn do_primary(&mut self, ctx: &egui::Context) {
+        match self.cfg.after.primary {
+            Primary::Copy => self.do_copy(ctx),
+            Primary::Save => self.do_save(ctx),
+            Primary::SaveAs => self.do_save_as(ctx),
+            Primary::Pin => self.do_pin(ctx),
+            Primary::OpenWith => self.do_open_with(ctx),
+        }
+    }
+
+    /// Copiar (Ctrl+C): faz o que estiver ligado em Configurações > Geral.
+    fn do_copy(&mut self, ctx: &egui::Context) {
         self.finish(ctx, post::Action::Primary);
     }
 
@@ -923,7 +934,9 @@ impl App {
             self.eyedropper = false;
         } else if esc {
             Self::close_all(ctx);
-        } else if enter || copy {
+        } else if copy {
+            self.do_copy(ctx);
+        } else if enter {
             self.do_primary(ctx);
         } else if save_as {
             self.do_save_as(ctx);

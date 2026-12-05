@@ -39,6 +39,28 @@ pub enum ThemeMode {
     Light,
 }
 
+/// Ação principal do editor: a que o Enter dispara e que ganha o botão em destaque.
+#[derive(Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Debug, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum Primary {
+    #[default]
+    Copy,
+    Save,
+    SaveAs,
+    Pin,
+    OpenWith,
+}
+
+impl Primary {
+    pub const ALL: [Primary; 5] = [
+        Primary::Copy,
+        Primary::Save,
+        Primary::SaveAs,
+        Primary::Pin,
+        Primary::OpenWith,
+    ];
+}
+
 /// O que acontece quando você confirma a captura.
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 #[serde(default)]
@@ -53,6 +75,8 @@ pub struct After {
     pub notify_preview: bool,
     /// Clarão e som de obturador ao copiar ou salvar.
     pub feedback: bool,
+    /// Ação do Enter e do botão em destaque no editor.
+    pub primary: Primary,
 }
 
 impl Default for After {
@@ -64,6 +88,7 @@ impl Default for After {
             notify: true,
             notify_preview: true,
             feedback: true,
+            primary: Primary::Copy,
         }
     }
 }
@@ -438,6 +463,24 @@ mod tests {
         let old = parse("[after]\ncopy = false\n").unwrap();
         assert!(!old.after.copy && old.after.notify && old.after.notify_preview);
         assert_eq!(old.capture.delay, 0);
+    }
+
+    #[test]
+    fn primary_action_defaults_to_copy_and_round_trips() {
+        assert_eq!(Config::default().after.primary, Primary::Copy);
+        for a in Primary::ALL {
+            let mut c = Config::default();
+            c.after.primary = a;
+            let text = toml::to_string_pretty(&c).unwrap();
+            assert_eq!(parse(&text).unwrap().after.primary, a);
+        }
+        assert_eq!(
+            parse("[after]\nprimary = \"save_as\"\n")
+                .unwrap()
+                .after
+                .primary,
+            Primary::SaveAs
+        );
     }
 
     #[test]

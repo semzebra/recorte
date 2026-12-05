@@ -4,7 +4,7 @@
 //! Janela de configurações (`recorte --settings`). Salva sozinha a cada alteração.
 
 use crate::annot::Dash;
-use crate::config::{self, Config, Format, STYLED_TOOLS, ThemeMode};
+use crate::config::{self, Config, Format, Primary, STYLED_TOOLS, ThemeMode};
 use crate::files;
 use crate::i18n::{Language, n, t, tf};
 use crate::icons::{self, Icon};
@@ -49,8 +49,9 @@ const PRESETS: [&str; 6] = [
     "<Super><Shift>s",
 ];
 
-const EDITOR_KEYS: [(&str, &str); 16] = [
-    ("Enter  ·  Ctrl+C", n("Copiar e sair")),
+const EDITOR_KEYS: [(&str, &str); 17] = [
+    ("Enter", n("Ação principal (escolhida em Geral)")),
+    ("Ctrl+C", n("Copiar e sair")),
     ("C", n("Copiar cor sob o cursor")),
     ("Ctrl+A", n("Selecionar o monitor inteiro")),
     ("Ctrl+S", n("Salvar em arquivo")),
@@ -315,8 +316,31 @@ impl Settings {
         widgets::card(ui, Some(t("Depois de capturar")), |ui| {
             widgets::row(
                 ui,
+                t("Ação principal"),
+                Some(t(
+                    "Dispara com Enter e ganha o botão em destaque; as outras ficam no menu ⋯ e nos atalhos",
+                )),
+                |ui| {
+                    let items = Primary::ALL.map(|a| {
+                        let label = match a {
+                            Primary::Copy => t("Copiar"),
+                            Primary::Save => t("Salvar"),
+                            Primary::SaveAs => t("Salvar como…"),
+                            Primary::Pin => t("Fixar"),
+                            Primary::OpenWith => t("Abrir com…"),
+                        };
+                        (a, label)
+                    });
+                    widgets::dropdown(ui, "primary_action", &mut cfg.after.primary, &items);
+                },
+            );
+            widgets::divider(ui);
+            widgets::row(
+                ui,
                 t("Copiar para a área de transferência"),
-                Some(t("Ao confirmar com Enter ou com o botão Copiar")),
+                Some(t(
+                    "Ao copiar: Ctrl+C, o botão Copiar ou o Enter, se Copiar for a ação principal",
+                )),
                 |ui| {
                     widgets::toggle(ui, &mut cfg.after.copy);
                 },
@@ -334,7 +358,9 @@ impl Settings {
             widgets::row(
                 ui,
                 t("Abrir o editor de anotações"),
-                Some(t("Desligado: copia e sai assim que você solta a seleção")),
+                Some(t(
+                    "Desligado: executa a ação principal assim que você solta a seleção",
+                )),
                 |ui| {
                     widgets::toggle(ui, &mut cfg.after.open_editor);
                 },
@@ -439,7 +465,7 @@ impl Settings {
                         };
                         (l, label)
                     });
-                    widgets::segmented_rtl(ui, &mut cfg.language, &items);
+                    widgets::dropdown(ui, "language", &mut cfg.language, &items);
                 },
             );
         });

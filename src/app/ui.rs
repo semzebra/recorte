@@ -4,7 +4,7 @@
 //! Peças de interface do overlay: barra de ferramentas, popover, etiquetas, legenda e lupa.
 
 use super::*;
-use crate::i18n::t;
+use crate::i18n::{n, t};
 use eframe::egui::{Align2, FontFamily, FontId, RichText, Sense, vec2};
 
 fn font(size: f32) -> FontId {
@@ -87,8 +87,26 @@ fn color_swatch(ui: &mut egui::Ui, color: Color32, open: bool) -> egui::Response
     resp.on_hover_cursor(CursorIcon::PointingHand)
 }
 
-fn copy_button(ui: &mut egui::Ui) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(112.0, 36.0), Sense::click());
+/// Ícone, nome e atalho de cada ação principal possível.
+fn action_info(a: Primary) -> (Icon, &'static str, &'static str) {
+    match a {
+        Primary::Copy => (Icon::Copy, n("Copiar"), "Ctrl+C"),
+        Primary::Save => (Icon::Save, n("Salvar"), "Ctrl+S"),
+        Primary::SaveAs => (Icon::SaveAs, n("Salvar como…"), "Ctrl+Shift+S"),
+        Primary::Pin => (Icon::Pin, n("Fixar na tela"), "Ctrl+P"),
+        Primary::OpenWith => (Icon::OpenWith, n("Abrir com…"), "Ctrl+O"),
+    }
+}
+
+/// Botão em destaque da barra: a ação principal (Enter).
+fn primary_button(ui: &mut egui::Ui, action: Primary) -> egui::Response {
+    let (icon, label, key) = action_info(action);
+    let label = t(label);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_string(), bold(14.0), Color32::WHITE);
+    let (rect, resp) =
+        ui.allocate_exact_size(vec2(38.0 + galley.size().x + 44.0, 36.0), Sense::click());
     let bg = if resp.hovered() {
         theme::accent_hover()
     } else {
@@ -97,7 +115,7 @@ fn copy_button(ui: &mut egui::Ui) -> egui::Response {
     ui.painter().rect_filled(rect, 8.0, bg);
     crate::icons::paint(
         ui.painter(),
-        Icon::Copy,
+        icon,
         Rect::from_center_size(
             Pos2::new(rect.left() + 22.0, rect.center().y),
             vec2(18.0, 18.0),
@@ -107,7 +125,7 @@ fn copy_button(ui: &mut egui::Ui) -> egui::Response {
     ui.painter().text(
         Pos2::new(rect.left() + 38.0, rect.center().y),
         Align2::LEFT_CENTER,
-        t("Copiar"),
+        label,
         bold(14.0),
         Color32::WHITE,
     );
@@ -118,7 +136,12 @@ fn copy_button(ui: &mut egui::Ui) -> egui::Response {
         font(13.0),
         Color32::from_white_alpha(170),
     );
-    resp.on_hover_text(t("Copiar e sair  (Enter ou Ctrl+C)"))
+    let tip = if action == Primary::Copy {
+        t("Copiar e sair  (Enter ou Ctrl+C)").to_string()
+    } else {
+        format!("{}  ({} {key})", label, t("Enter ou"))
+    };
+    resp.on_hover_text(tip)
         .on_hover_cursor(CursorIcon::PointingHand)
 }
 
@@ -182,7 +205,8 @@ impl App {
             (screen.right() - sz.x - 4.0).max(screen.left()),
         );
 
-        let (mut do_copy, mut do_save, mut do_undo, mut do_redo, mut do_settings) =
+        let primary = self.cfg.after.primary;
+        let (mut do_primary, mut do_save, mut do_undo, mut do_redo, mut do_settings) =
             (false, false, false, false, false);
         let mut toggle_drop = false;
         let mut more_rect = Rect::NOTHING;
@@ -246,9 +270,16 @@ impl App {
                         .clicked()
                             && can_redo;
                         separator(ui);
-                        do_save =
-                            icon_button(ui, Icon::Save, false, true, t("Salvar arquivo  (Ctrl+S)"))
-                                .clicked();
+                        if primary != Primary::Save {
+                            do_save = icon_button(
+                                ui,
+                                Icon::Save,
+                                false,
+                                true,
+                                t("Salvar arquivo  (Ctrl+S)"),
+                            )
+                            .clicked();
+                        }
                         let more =
                             icon_button(ui, Icon::More, self.more_open, true, t("Mais ações"));
                         more_rect = more.rect;
@@ -259,7 +290,7 @@ impl App {
                             icon_button(ui, Icon::Settings, false, true, t("Configurações"))
                                 .clicked();
                         ui.add_space(4.0);
-                        do_copy = copy_button(ui).clicked();
+                        do_primary = primary_button(ui, primary).clicked();
                     });
                     if let Some(m) = &self.message {
                         ui.colored_label(theme::PINK, m);
@@ -285,7 +316,7 @@ impl App {
         if do_settings {
             self.open_settings(ctx);
         }
-        if do_copy {
+        if do_primary {
             self.do_primary(ctx);
         }
         rect
@@ -297,12 +328,21 @@ impl App {
         if !self.more_open {
             return;
         }
-        let items = [
-            (Icon::SaveAs, t("Salvar como…"), "Ctrl+Shift+S"),
-            (Icon::Pin, t("Fixar na tela"), "Ctrl+P"),
-            (Icon::OpenWith, t("Abrir com…"), "Ctrl+O"),
-            (Icon::FullScreen, t("Monitor inteiro"), "Ctrl+A"),
-        ];
+        // Tudo o que não é a ação principal; Salvar já tem botão próprio na barra.
+        let mut items: Vec<(Option<Primary>, Icon, &str, &str)> = [
+            Primary::Copy,
+            Primary::SaveAs,
+            Primary::Pin,
+            Primary::OpenWith,
+        ]
+        .into_iter()
+        .filter(|a| *a != self.cfg.after.primary)
+        .map(|a| {
+            let (icon, label, key) = action_info(a);
+            (Some(a), icon, t(label), key)
+        })
+        .collect();
+        items.push((None, Icon::FullScreen, t("Monitor inteiro"), "Ctrl+A"));
         let (w, h) = (270.0, items.len() as f32 * 34.0 + 12.0);
         let btn = self.more_btn;
         let x = (btn.right() - w).clamp(
@@ -323,7 +363,7 @@ impl App {
                 panel_frame().show(ui, |ui| {
                     ui.set_width(w - 16.0);
                     ui.spacing_mut().item_spacing = vec2(0.0, 2.0);
-                    for (i, (icon, label, key)) in items.iter().enumerate() {
+                    for (i, (_, icon, label, key)) in items.iter().enumerate() {
                         let (rect, resp) =
                             ui.allocate_exact_size(vec2(w - 16.0, 32.0), Sense::click());
                         if resp.hovered() {
@@ -367,12 +407,14 @@ impl App {
         if chosen.is_some() || outside {
             self.more_open = false;
         }
-        match chosen {
-            Some(0) => self.do_save_as(ctx),
-            Some(1) => self.do_pin(ctx),
-            Some(2) => self.do_open_with(ctx),
-            Some(3) => self.select_all(self.active.unwrap_or(0)),
-            _ => {}
+        match chosen.map(|i| items[i].0) {
+            Some(Some(Primary::Copy)) => self.do_copy(ctx),
+            Some(Some(Primary::Save)) => self.do_save(ctx),
+            Some(Some(Primary::SaveAs)) => self.do_save_as(ctx),
+            Some(Some(Primary::Pin)) => self.do_pin(ctx),
+            Some(Some(Primary::OpenWith)) => self.do_open_with(ctx),
+            Some(None) => self.select_all(self.active.unwrap_or(0)),
+            None => {}
         }
     }
 

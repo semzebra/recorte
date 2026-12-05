@@ -412,6 +412,17 @@ impl Settings {
                     }
                 },
             );
+            widgets::divider(ui);
+            widgets::row(
+                ui,
+                t("Começar com uma região selecionada"),
+                Some(t(
+                    "Lembra a última região capturada (menos a tela inteira); na primeira vez, um trecho no centro",
+                )),
+                |ui| {
+                    widgets::toggle(ui, &mut cfg.capture.start_region);
+                },
+            );
         });
         ui.add_space(14.0);
         widgets::card(ui, Some(t("Idioma")), |ui| {

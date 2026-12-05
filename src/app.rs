@@ -6,6 +6,7 @@ use crate::config::{self, Config, ToolCfg};
 use crate::i18n::t;
 use crate::icons::Icon;
 use crate::post;
+use crate::region;
 use crate::selection::{self, Handle, Sel};
 use crate::text::{self, Anchor};
 use crate::theme::{self, Palette};
@@ -187,6 +188,12 @@ pub struct App {
     tool: Tool,
     styles: HashMap<Tool, Style>,
     popover_open: bool,
+    /// Menu "Mais" (salvar como, fixar, abrir com…, monitor inteiro) aberto.
+    more_open: bool,
+    /// Região inicial ainda intocada (mantém a dica na tela até o primeiro arrasto).
+    fresh: bool,
+    /// Onde está o botão do menu "Mais" (para posicionar o menu e ignorar o clique nele).
+    more_btn: Rect,
     /// Seleção em pixels do monitor ativo.
     sel: Option<Sel>,
     drag: Option<Drag>,
@@ -298,6 +305,9 @@ impl App {
             current: None,
             tool: Tool::Select,
             popover_open: true,
+            more_open: false,
+            fresh: false,
+            more_btn: Rect::NOTHING,
             sel: None,
             drag: None,
             editing: None,
@@ -652,8 +662,48 @@ impl App {
         (r > l + 1 && b > t + 1).then_some([l, t, r - l, b - t])
     }
 
+    /// Abre o editor com uma região já escolhida: a última capturada (se a tela inteira não
+    /// foi a última) ou um trecho pequeno e centralizado.
+    pub fn preselect(&mut self) {
+        if !self.cfg.capture.start_region || !self.cfg.after.open_editor || self.screens.is_empty()
+        {
+            return;
+        }
+        let saved = region::load();
+        let m = saved.map_or(0, |s| s.monitor).min(self.screens.len() - 1);
+        let (w, h) = self.screens[m].original.dimensions();
+        let (w, h) = (w as f32, h as f32);
+        let sel = saved.filter(|s| s.monitor == m).map_or_else(
+            || region::default_rect(w, h),
+            |s| region::from_fractions(s.frac, w, h),
+        );
+        self.active = Some(m);
+        self.sel = Some(sel);
+        self.tool = Tool::Select;
+        self.fresh = true;
+    }
+
+    /// Guarda a região para a próxima captura (a tela inteira não conta).
+    fn remember_region(&self) {
+        let (Some(m), Some(sel)) = (self.active, self.sel) else {
+            return;
+        };
+        if !self.cfg.capture.start_region {
+            return;
+        }
+        let (w, h) = self.screens[m].original.dimensions();
+        let (w, h) = (w as f32, h as f32);
+        if !region::is_whole(sel, w, h) {
+            region::save(&region::Saved {
+                monitor: m,
+                frac: region::to_fractions(sel, w, h),
+            });
+        }
+    }
+
     fn export(&mut self) -> Option<RgbaImage> {
         self.commit_text();
+        self.remember_region();
         annot::render(
             self.screens[self.active?].base(),
             self.selection_px()?,
@@ -867,7 +917,9 @@ impl App {
                 i.focused || i.pointer.hover_pos().is_some(),
             )
         });
-        if esc && self.eyedropper {
+        if esc && self.more_open {
+            self.more_open = false;
+        } else if esc && self.eyedropper {
             self.eyedropper = false;
         } else if esc {
             Self::close_all(ctx);
@@ -963,6 +1015,7 @@ impl App {
             if !busy {
                 let tb = self.toolbar(ctx, screen, sel_screen);
                 self.popover(ctx, screen, sel_screen, tb);
+                self.more_menu(ctx, screen, tb);
             }
             self.text_editor(ctx, screen, scale);
             self.flash(ui, ctx, sel_screen);
@@ -1053,6 +1106,7 @@ impl App {
 
             if resp.drag_started() && !self.eyedropper {
                 self.message = None;
+                self.fresh = false;
                 if let Some(start) = origin {
                     let on_handle = self
                         .sel
@@ -1411,7 +1465,7 @@ impl App {
             }
         }
 
-        if self.active.is_none() || (!mine && self.tool == Tool::Select) {
+        if self.active.is_none() || (mine && self.fresh) || (!mine && self.tool == Tool::Select) {
             self.hint(&painter, screen);
         }
 

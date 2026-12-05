@@ -383,19 +383,9 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ("monitor inteiro", "whole monitor", "monitor completo"),
     ("copiar cor", "copy color", "copiar color"),
     (
-        "Selecionar o monitor inteiro  (Ctrl+A)",
-        "Select the entire monitor  (Ctrl+A)",
-        "Seleccionar todo el monitor  (Ctrl+A)",
-    ),
-    (
         "Conta-gotas: clique para copiar a cor  (C)",
         "Eyedropper: click to copy the color  (C)",
         "Cuentagotas: clic para copiar el color  (C)",
-    ),
-    (
-        "Salvar como…  (Ctrl+Shift+S)",
-        "Save as…  (Ctrl+Shift+S)",
-        "Guardar como…  (Ctrl+Shift+S)",
     ),
     ("Digite…", "Type…", "Escribe…"),
     ("Mover", "Move", "Mover"),
@@ -522,16 +512,6 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "opción desconocida: {opt}",
     ),
     (
-        "Fixar na tela  (Ctrl+P)",
-        "Pin to screen  (Ctrl+P)",
-        "Fijar en pantalla  (Ctrl+P)",
-    ),
-    (
-        "Abrir com…  (Ctrl+O)",
-        "Open with…  (Ctrl+O)",
-        "Abrir con…  (Ctrl+O)",
-    ),
-    (
         "Fixar a captura na tela",
         "Pin the capture on screen",
         "Fijar la captura en pantalla",
@@ -549,6 +529,20 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Seleccionar todo el monitor",
     ),
     ("Salvar como…", "Save as…", "Guardar como…"),
+    ("Fixar na tela", "Pin to screen", "Fijar en pantalla"),
+    ("Abrir com…", "Open with…", "Abrir con…"),
+    ("Monitor inteiro", "Whole monitor", "Monitor completo"),
+    ("Mais ações", "More actions", "Más acciones"),
+    (
+        "Começar com uma região selecionada",
+        "Start with a region selected",
+        "Empezar con una región seleccionada",
+    ),
+    (
+        "Lembra a última região capturada (menos a tela inteira); na primeira vez, um trecho no centro",
+        "Remembers the last captured region (except the whole screen); the first time, a patch in the center",
+        "Recuerda la última región capturada (salvo la pantalla completa); la primera vez, un trozo en el centro",
+    ),
     ("Cor copiada.", "Color copied.", "Color copiado."),
     (
         "Copiar cor sob o cursor",

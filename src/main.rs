@@ -18,6 +18,7 @@ mod monitors;
 mod notify;
 mod pin;
 mod post;
+mod region;
 mod selection;
 mod settings;
 mod shortcut;
@@ -169,6 +170,8 @@ fn main() -> eframe::Result<()> {
             mark("app criado (fontes, tema, texturas)");
             if demo {
                 app.load_demo();
+            } else {
+                app.preselect();
             }
             Ok(Box::new(Overlay {
                 app,

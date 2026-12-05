@@ -5,8 +5,12 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Alterado
+- **Barra de ferramentas mais enxuta:** Salvar como…, Fixar na tela, Abrir com… e Monitor inteiro passaram para o menu **⋯ Mais ações**, que mostra o atalho de cada um. Os atalhos continuam os mesmos; salvar, desfazer, refazer, conta-gotas, configurações e copiar seguem na barra.
+
 ### Adicionado
 - **Editar elementos já desenhados:** com a ferramenta Mover, o elemento escolhido ganha alças para redimensionar (pontas de linha e seta, cantos de retângulo, círculo, marca-texto, pixelar e lápis), e o painel de cor, espessura, estilo e sombra passa a alterar esse elemento. Redimensionar e mudar a aparência entram no Ctrl+Z e no Ctrl+Shift+Z.
+- **Região inicial:** o editor abre com a última região capturada (a tela inteira não conta) ou, na primeira vez, um trecho pequeno no centro. Dá para mover, ajustar ou arrastar uma nova. Desligue em Configurações > Captura.
 
 ## [0.3.0] - 2026-12-03
 

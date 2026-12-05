@@ -69,11 +69,22 @@ impl Default for After {
 }
 
 /// Ajustes da captura em si.
-#[derive(Serialize, Deserialize, Clone, PartialEq, Debug, Default)]
+#[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]
 #[serde(default)]
 pub struct Capture {
     /// Segundos de espera antes de toda captura (0 a 10; 0 = capturar na hora).
     pub delay: u8,
+    /// O editor já abre com uma região: a última capturada, ou um trecho pequeno no centro.
+    pub start_region: bool,
+}
+
+impl Default for Capture {
+    fn default() -> Self {
+        Self {
+            delay: 0,
+            start_region: true,
+        }
+    }
 }
 
 #[derive(Serialize, Deserialize, Clone, PartialEq, Debug)]

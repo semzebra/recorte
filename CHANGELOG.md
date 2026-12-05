@@ -5,15 +5,20 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
-### Alterado
-- **Nova aba Sobre** nas configurações, com versão, links (projeto, site, novas versões, problemas), licença GPL-3.0-or-later, licenças de terceiros e créditos ao autor e à SemZebra. O cartão "Sobre" repetido em Geral e Avançado saiu.
-- A ação principal e o idioma são escolhidos em listas suspensas, e o ícone de Salvar como… ficou diferente do de Salvar (folha com seta).
-- **Barra de ferramentas mais enxuta:** Salvar como…, Fixar na tela, Abrir com… e Monitor inteiro passaram para o menu **⋯ Mais ações**, que mostra o atalho de cada um. Os atalhos continuam os mesmos; salvar, desfazer, refazer, conta-gotas, configurações e copiar seguem na barra.
+## [0.4.0] - 2026-12-04
 
 ### Adicionado
-- **Ação principal configurável:** em Configurações > Geral, escolha o que o `Enter` e o botão em destaque fazem (Copiar, Salvar, Salvar como…, Fixar ou Abrir com…). As outras ações seguem no menu ⋯ e nos atalhos; `Ctrl+C` sempre copia.
 - **Editar elementos já desenhados:** com a ferramenta Mover, o elemento escolhido ganha alças para redimensionar (pontas de linha e seta, cantos de retângulo, círculo, marca-texto, pixelar e lápis), e o painel de cor, espessura, estilo e sombra passa a alterar esse elemento. Redimensionar e mudar a aparência entram no Ctrl+Z e no Ctrl+Shift+Z.
 - **Região inicial:** o editor abre com a última região capturada (a tela inteira não conta) ou, na primeira vez, um trecho pequeno no centro. Dá para mover, ajustar ou arrastar uma nova. Desligue em Configurações > Captura.
+- **Ação principal configurável:** em Configurações > Geral, escolha o que o `Enter` e o botão em destaque fazem (Copiar, Salvar, Salvar como…, Fixar ou Abrir com…). As outras ações seguem no menu ⋯ e nos atalhos; `Ctrl+C` sempre copia.
+- **Nova aba Sobre** nas configurações, com versão, links (projeto, site, novas versões, problemas), licença GPL-3.0-or-later, licenças de terceiros e créditos ao autor e à SemZebra.
+
+### Alterado
+- **Barra de ferramentas mais enxuta:** Salvar como…, Fixar na tela, Abrir com… e Monitor inteiro passaram para o menu **⋯ Mais ações**, que mostra o atalho de cada um. Os atalhos continuam os mesmos; salvar, desfazer, refazer, conta-gotas, configurações e copiar seguem na barra.
+- A ação principal e o idioma são escolhidos em listas suspensas.
+- O ícone de Salvar como… ficou diferente do de Salvar (folha com seta).
+- O botão Fechar das configurações ficou abaixo do aviso de salvamento, ocupando toda a largura da barra lateral.
+- O cartão "Sobre" repetido em Geral e Avançado saiu; está só na nova aba.
 
 ## [0.3.0] - 2026-12-03
 

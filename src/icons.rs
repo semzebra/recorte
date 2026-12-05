@@ -28,6 +28,7 @@ pub enum Icon {
     OpenWith,
     Copy,
     Settings,
+    Info,
     More,
     Sliders,
     Keyboard,
@@ -190,6 +191,11 @@ pub fn paint(p: &Painter, icon: Icon, rect: Rect, color: Color32) {
             ]);
             line(&[(13.0, 4.0), (20.0, 4.0), (20.0, 11.0)]);
             line(&[(20.0, 4.0), (11.0, 13.0)]);
+        }
+        Icon::Info => {
+            p.circle_stroke(pt(12.0, 12.0), 9.0 * k, stroke);
+            line(&[(12.0, 11.0), (12.0, 17.0)]);
+            p.circle_filled(pt(12.0, 7.5), 1.2 * k, color);
         }
         Icon::More => {
             for x in [5.5, 12.0, 18.5] {

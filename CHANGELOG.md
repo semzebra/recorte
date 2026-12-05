@@ -6,6 +6,7 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 ## [Não lançado]
 
 ### Alterado
+- **Nova aba Sobre** nas configurações, com versão, links (projeto, site, novas versões, problemas), licença GPL-3.0-or-later, licenças de terceiros e créditos ao autor e à SemZebra. O cartão "Sobre" repetido em Geral e Avançado saiu.
 - A ação principal e o idioma são escolhidos em listas suspensas, e o ícone de Salvar como… ficou diferente do de Salvar (folha com seta).
 - **Barra de ferramentas mais enxuta:** Salvar como…, Fixar na tela, Abrir com… e Monitor inteiro passaram para o menu **⋯ Mais ações**, que mostra o atalho de cada um. Os atalhos continuam os mesmos; salvar, desfazer, refazer, conta-gotas, configurações e copiar seguem na barra.
 

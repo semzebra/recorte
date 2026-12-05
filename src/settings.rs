@@ -26,18 +26,31 @@ enum Page {
     Appearance,
     Files,
     Advanced,
+    About,
 }
 
-const PAGES: [(Page, Icon, &str); 6] = [
+const PAGES: [(Page, Icon, &str); 7] = [
     (Page::General, Icon::Sliders, n("Geral")),
     (Page::Shortcuts, Icon::Keyboard, n("Atalhos de teclado")),
     (Page::Tools, Icon::Pen, n("Ferramentas")),
     (Page::Appearance, Icon::Contrast, n("Aparência")),
     (Page::Files, Icon::Folder, n("Arquivos")),
     (Page::Advanced, Icon::Code, n("Avançado")),
+    (Page::About, Icon::Info, n("Sobre")),
 ];
 
 const REPO_URL: &str = "https://github.com/semzebra/recorte";
+const SITE_URL: &str = "https://recorte.semzebra.com.br";
+const SEMZEBRA_URL: &str = "https://semzebra.com.br";
+const ISSUES_URL: &str = "https://github.com/semzebra/recorte/issues";
+const RELEASES_URL: &str = "https://github.com/semzebra/recorte/releases";
+const LICENSE_URL: &str = "https://www.gnu.org/licenses/gpl-3.0.html";
+const THIRD_PARTY_URL: &str =
+    "https://github.com/semzebra/recorte/blob/main/THIRD_PARTY_LICENSES.txt";
+
+fn open_url(url: &str) {
+    let _ = std::process::Command::new("xdg-open").arg(url).spawn();
+}
 
 /// Atalhos globais sugeridos (formato do GNOME).
 const PRESETS: [&str; 6] = [
@@ -106,6 +119,7 @@ pub fn run() -> eframe::Result<()> {
                 Ok("appearance") => Page::Appearance,
                 Ok("files") => Page::Files,
                 Ok("advanced") => Page::Advanced,
+                Ok("about") => Page::About,
                 _ => Page::General,
             };
             Ok(Box::new(s))
@@ -293,7 +307,14 @@ impl Settings {
                 t("Arquivos"),
                 t("Onde os arquivos ficam, como se chamam e em que formato."),
             ),
-            Page::Advanced => (t("Avançado"), t("Manutenção e informações do aplicativo.")),
+            Page::Advanced => (
+                t("Avançado"),
+                t("Restaurar padrões e arquivo de configuração."),
+            ),
+            Page::About => (
+                t("Sobre"),
+                t("Versão, licença, créditos e links do projeto."),
+            ),
         };
         ui.label(RichText::new(title).font(bold(26.0)).color(theme::text()));
         ui.label(RichText::new(subtitle).color(theme::muted()));
@@ -306,6 +327,7 @@ impl Settings {
             Page::Appearance => self.appearance(ui),
             Page::Files => self.files(ui, ctx),
             Page::Advanced => self.advanced(ui),
+            Page::About => self.about(ui),
         }
         ui.add_space(24.0);
     }
@@ -467,17 +489,6 @@ impl Settings {
                     });
                     widgets::dropdown(ui, "language", &mut cfg.language, &items);
                 },
-            );
-        });
-        ui.add_space(14.0);
-        widgets::card(ui, Some(t("Sobre")), |ui| {
-            ui.label(
-                RichText::new(format!("Recorte {}", env!("CARGO_PKG_VERSION")))
-                    .color(theme::text()),
-            );
-            ui.label(
-                RichText::new(t("Captura de tela leve, sem processo em segundo plano."))
-                    .color(theme::muted()),
             );
         });
     }
@@ -927,17 +938,123 @@ impl Settings {
                 },
             );
         });
+    }
+}
+
+impl Settings {
+    fn about(&mut self, ui: &mut egui::Ui) {
+        widgets::card(ui, None, |ui| {
+            ui.horizontal(|ui| {
+                let (rect, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
+                ui.painter()
+                    .rect_filled(rect, 18.0, Color32::from_rgb(23, 23, 28));
+                ui.painter().rect_stroke(
+                    rect,
+                    18.0,
+                    Stroke::new(1.0, Color32::from_rgb(42, 42, 51)),
+                    egui::StrokeKind::Inside,
+                );
+                icons::logo(ui.painter(), rect.shrink(10.0));
+                ui.vertical(|ui| {
+                    ui.spacing_mut().item_spacing.y = 2.0;
+                    ui.label(
+                        RichText::new("Recorte")
+                            .font(bold(22.0))
+                            .color(theme::text()),
+                    );
+                    ui.label(
+                        RichText::new(format!("{} {}", t("Versão"), env!("CARGO_PKG_VERSION")))
+                            .monospace()
+                            .color(theme::muted()),
+                    );
+                    ui.label(
+                        RichText::new(t("Captura de tela leve, sem processo em segundo plano."))
+                            .color(theme::muted()),
+                    );
+                });
+            });
+        });
         ui.add_space(14.0);
-        widgets::card(ui, Some(t("Sobre")), |ui| {
-            ui.label(
-                RichText::new(format!("Recorte {}", env!("CARGO_PKG_VERSION")))
-                    .color(theme::text()),
-            );
-            ui.label(RichText::new(t("Software livre, licença GPL-3.0-or-later. Fonte Inter, licença SIL Open Font License 1.1.")).color(theme::muted()));
-            ui.add_space(6.0);
-            if widgets::button(ui, t("Página do projeto"), false).clicked() {
-                let _ = std::process::Command::new("xdg-open").arg(REPO_URL).spawn();
+        widgets::card(ui, Some(t("Projeto")), |ui| {
+            let links = [
+                (
+                    t("Página do projeto"),
+                    t("Código-fonte, no GitHub"),
+                    REPO_URL,
+                ),
+                (t("Site"), t("Novidades, imagens e download"), SITE_URL),
+                (
+                    t("Novas versões"),
+                    t("Baixe a versão mais recente (.deb)"),
+                    RELEASES_URL,
+                ),
+                (
+                    t("Relatar um problema"),
+                    t("Abra uma issue ou sugira uma ideia"),
+                    ISSUES_URL,
+                ),
+            ];
+            for (i, (title, hint, url)) in links.into_iter().enumerate() {
+                if i > 0 {
+                    widgets::divider(ui);
+                }
+                widgets::row(ui, title, Some(hint), |ui| {
+                    if widgets::button(ui, t("Abrir"), false).clicked() {
+                        open_url(url);
+                    }
+                });
             }
+        });
+        ui.add_space(14.0);
+        widgets::card(ui, Some(t("Licença")), |ui| {
+            widgets::row(
+                ui,
+                "GPL-3.0-or-later",
+                Some(t(
+                    "Software livre: você pode usar, estudar, modificar e redistribuir, mantendo a mesma licença. Sem garantia.",
+                )),
+                |ui| {
+                    if widgets::button(ui, t("Ler licença"), false).clicked() {
+                        open_url(LICENSE_URL);
+                    }
+                },
+            );
+            widgets::divider(ui);
+            widgets::row(
+                ui,
+                t("Licenças de terceiros"),
+                Some(t(
+                    "Fonte Inter (SIL Open Font License 1.1) e as bibliotecas Rust usadas, cada uma com a sua licença",
+                )),
+                |ui| {
+                    if widgets::button(ui, t("Ver avisos"), false).clicked() {
+                        open_url(THIRD_PARTY_URL);
+                    }
+                },
+            );
+        });
+        ui.add_space(14.0);
+        widgets::card(ui, Some(t("Créditos")), |ui| {
+            widgets::row(ui, "Valdecir Junior", Some(t("Autor e mantenedor")), |_| {});
+            widgets::divider(ui);
+            widgets::row(
+                ui,
+                "SemZebra",
+                Some(t("Um projeto SemZebra · semzebra.com.br")),
+                |ui| {
+                    if widgets::button(ui, t("Visitar"), false).clicked() {
+                        open_url(SEMZEBRA_URL);
+                    }
+                },
+            );
+            ui.add_space(8.0);
+            ui.label(
+                RichText::new(t(
+                    "Privacidade: o Recorte não envia nada pela internet. Capturas e configurações ficam no seu computador.",
+                ))
+                .font(font(12.0))
+                .color(theme::muted()),
+            );
         });
     }
 }
@@ -1046,6 +1163,7 @@ mod tests {
             Page::Appearance,
             Page::Files,
             Page::Advanced,
+            Page::About,
         ] {
             assert!(PAGES.iter().any(|(p, _, _)| *p == want));
         }

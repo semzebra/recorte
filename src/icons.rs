@@ -28,6 +28,8 @@ pub enum Icon {
     OpenWith,
     Copy,
     Settings,
+    Info,
+    More,
     Sliders,
     Keyboard,
     Contrast,
@@ -139,12 +141,17 @@ pub fn paint(p: &Painter, icon: Icon, rect: Rect, color: Color32) {
             line(&[(4.0, 15.0), (4.0, 20.0), (20.0, 20.0), (20.0, 15.0)]);
         }
         Icon::SaveAs => {
-            line(&[(10.0, 3.5), (10.0, 13.0)]);
-            line(&[(6.0, 9.0), (10.0, 13.0), (14.0, 9.0)]);
-            line(&[(3.0, 13.0), (3.0, 20.0), (17.0, 20.0), (17.0, 17.0)]);
-            for x in [14.0, 18.0, 22.0] {
-                p.circle_filled(pt(x, 12.0), 1.3 * k, color);
-            }
+            // folha com canto dobrado e uma seta para baixo: "gravar como arquivo"
+            closed(&[
+                (6.0, 3.0),
+                (14.0, 3.0),
+                (18.0, 7.0),
+                (18.0, 21.0),
+                (6.0, 21.0),
+            ]);
+            line(&[(14.0, 3.0), (14.0, 7.0), (18.0, 7.0)]);
+            line(&[(12.0, 10.0), (12.0, 17.0)]);
+            line(&[(9.0, 14.0), (12.0, 17.0), (15.0, 14.0)]);
         }
         Icon::FullScreen => {
             line(&[(4.0, 9.0), (4.0, 4.0), (9.0, 4.0)]);
@@ -184,6 +191,16 @@ pub fn paint(p: &Painter, icon: Icon, rect: Rect, color: Color32) {
             ]);
             line(&[(13.0, 4.0), (20.0, 4.0), (20.0, 11.0)]);
             line(&[(20.0, 4.0), (11.0, 13.0)]);
+        }
+        Icon::Info => {
+            p.circle_stroke(pt(12.0, 12.0), 9.0 * k, stroke);
+            line(&[(12.0, 11.0), (12.0, 17.0)]);
+            p.circle_filled(pt(12.0, 7.5), 1.2 * k, color);
+        }
+        Icon::More => {
+            for x in [5.5, 12.0, 18.5] {
+                p.circle_filled(pt(x, 12.0), 1.9 * k, color);
+            }
         }
         Icon::Settings => {
             p.circle_stroke(pt(12.0, 12.0), 3.2 * k, stroke);

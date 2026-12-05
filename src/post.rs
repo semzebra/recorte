@@ -33,7 +33,8 @@ pub struct Plan {
 /// Qual comportamento aplicar.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Action {
-    /// Enter ou botão Copiar: o que estiver ligado em Configurações > Geral.
+    /// Copiar (Ctrl+C, botão ou Enter, se for a ação principal): o que estiver ligado em
+    /// Configurações > Geral.
     Primary,
     /// Botão Salvar: só grava o arquivo.
     SaveOnly,

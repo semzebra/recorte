@@ -35,6 +35,16 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Borrar el elemento seleccionado",
     ),
     (
+        "Elemento escolhido",
+        "Selected element",
+        "Elemento seleccionado",
+    ),
+    (
+        "Arraste as alças para redimensionar; cor e estilo no painel",
+        "Drag the handles to resize; color and style in the panel",
+        "Arrastra los tiradores para cambiar el tamaño; color y estilo en el panel",
+    ),
+    (
         "Espaço (ao arrastar)",
         "Space (while dragging)",
         "Espacio (al arrastrar)",
@@ -96,11 +106,6 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Dónde se guardan los archivos, cómo se llaman y en qué formato.",
     ),
     (
-        "Manutenção e informações do aplicativo.",
-        "Maintenance and app information.",
-        "Mantenimiento e información de la aplicación.",
-    ),
-    (
         "Depois de capturar",
         "After capturing",
         "Después de capturar",
@@ -109,11 +114,6 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Copiar para a área de transferência",
         "Copy to the clipboard",
         "Copiar al portapapeles",
-    ),
-    (
-        "Ao confirmar com Enter ou com o botão Copiar",
-        "When confirming with Enter or the Copy button",
-        "Al confirmar con Enter o con el botón Copiar",
     ),
     (
         "Salvar arquivo automaticamente",
@@ -131,9 +131,9 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Abrir el editor de anotaciones",
     ),
     (
-        "Desligado: copia e sai assim que você solta a seleção",
-        "Off: copies and exits as soon as you release the selection",
-        "Desactivado: copia y sale en cuanto sueltas la selección",
+        "Desligado: executa a ação principal assim que você solta a seleção",
+        "Off: runs the main action as soon as you release the selection",
+        "Desactivado: ejecuta la acción principal en cuanto sueltas la selección",
     ),
     (
         "Notificação com prévia e ações rápidas",
@@ -322,10 +322,80 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ("indisponível", "unavailable", "no disponible"),
     ("Abrir pasta", "Open folder", "Abrir carpeta"),
     ("Sobre", "About", "Acerca de"),
+    ("Versão", "Version", "Versión"),
+    ("Projeto", "Project", "Proyecto"),
+    ("Licença", "License", "Licencia"),
+    ("Créditos", "Credits", "Créditos"),
+    ("Site", "Website", "Sitio web"),
+    ("Abrir", "Open", "Abrir"),
+    ("Visitar", "Visit", "Visitar"),
+    ("Ler licença", "Read license", "Leer licencia"),
+    ("Ver avisos", "View notices", "Ver avisos"),
+    ("Novas versões", "New versions", "Nuevas versiones"),
     (
-        "Software livre, licença GPL-3.0-or-later. Fonte Inter, licença SIL Open Font License 1.1.",
-        "Free software, GPL-3.0-or-later license. Inter font, SIL Open Font License 1.1.",
-        "Software libre, licencia GPL-3.0-or-later. Fuente Inter, licencia SIL Open Font License 1.1.",
+        "Código-fonte, no GitHub",
+        "Source code, on GitHub",
+        "Código fuente, en GitHub",
+    ),
+    (
+        "Novidades, imagens e download",
+        "News, screenshots and download",
+        "Novedades, imágenes y descarga",
+    ),
+    (
+        "Baixe a versão mais recente (.deb)",
+        "Download the latest version (.deb)",
+        "Descarga la versión más reciente (.deb)",
+    ),
+    (
+        "Relatar um problema",
+        "Report a problem",
+        "Informar un problema",
+    ),
+    (
+        "Abra uma issue ou sugira uma ideia",
+        "Open an issue or suggest an idea",
+        "Abre una issue o sugiere una idea",
+    ),
+    (
+        "Software livre: você pode usar, estudar, modificar e redistribuir, mantendo a mesma licença. Sem garantia.",
+        "Free software: you may use, study, modify and redistribute it under the same license. No warranty.",
+        "Software libre: puedes usarlo, estudiarlo, modificarlo y redistribuirlo con la misma licencia. Sin garantía.",
+    ),
+    (
+        "Licenças de terceiros",
+        "Third-party licenses",
+        "Licencias de terceros",
+    ),
+    (
+        "Fonte Inter (SIL Open Font License 1.1) e as bibliotecas Rust usadas, cada uma com a sua licença",
+        "Inter font (SIL Open Font License 1.1) and the Rust libraries used, each under its own license",
+        "Fuente Inter (SIL Open Font License 1.1) y las bibliotecas Rust usadas, cada una con su licencia",
+    ),
+    (
+        "Autor e mantenedor",
+        "Author and maintainer",
+        "Autor y mantenedor",
+    ),
+    (
+        "Um projeto SemZebra · semzebra.com.br",
+        "A SemZebra project · semzebra.com.br",
+        "Un proyecto SemZebra · semzebra.com.br",
+    ),
+    (
+        "Privacidade: o Recorte não envia nada pela internet. Capturas e configurações ficam no seu computador.",
+        "Privacy: Recorte sends nothing over the internet. Captures and settings stay on your computer.",
+        "Privacidad: Recorte no envía nada por internet. Las capturas y los ajustes se quedan en tu equipo.",
+    ),
+    (
+        "Versão, licença, créditos e links do projeto.",
+        "Version, license, credits and project links.",
+        "Versión, licencia, créditos y enlaces del proyecto.",
+    ),
+    (
+        "Restaurar padrões e arquivo de configuração.",
+        "Restore defaults and configuration file.",
+        "Restaurar valores y archivo de configuración.",
     ),
     ("Página do projeto", "Project page", "Página del proyecto"),
     ("Idioma", "Language", "Idioma"),
@@ -373,19 +443,9 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ("monitor inteiro", "whole monitor", "monitor completo"),
     ("copiar cor", "copy color", "copiar color"),
     (
-        "Selecionar o monitor inteiro  (Ctrl+A)",
-        "Select the entire monitor  (Ctrl+A)",
-        "Seleccionar todo el monitor  (Ctrl+A)",
-    ),
-    (
         "Conta-gotas: clique para copiar a cor  (C)",
         "Eyedropper: click to copy the color  (C)",
         "Cuentagotas: clic para copiar el color  (C)",
-    ),
-    (
-        "Salvar como…  (Ctrl+Shift+S)",
-        "Save as…  (Ctrl+Shift+S)",
-        "Guardar como…  (Ctrl+Shift+S)",
     ),
     ("Digite…", "Type…", "Escribe…"),
     ("Mover", "Move", "Mover"),
@@ -512,16 +572,6 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "opción desconocida: {opt}",
     ),
     (
-        "Fixar na tela  (Ctrl+P)",
-        "Pin to screen  (Ctrl+P)",
-        "Fijar en pantalla  (Ctrl+P)",
-    ),
-    (
-        "Abrir com…  (Ctrl+O)",
-        "Open with…  (Ctrl+O)",
-        "Abrir con…  (Ctrl+O)",
-    ),
-    (
         "Fixar a captura na tela",
         "Pin the capture on screen",
         "Fijar la captura en pantalla",
@@ -539,6 +589,38 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
         "Seleccionar todo el monitor",
     ),
     ("Salvar como…", "Save as…", "Guardar como…"),
+    ("Fixar na tela", "Pin to screen", "Fijar en pantalla"),
+    ("Abrir com…", "Open with…", "Abrir con…"),
+    ("Monitor inteiro", "Whole monitor", "Monitor completo"),
+    ("Mais ações", "More actions", "Más acciones"),
+    ("Ação principal", "Main action", "Acción principal"),
+    ("Fixar", "Pin", "Fijar"),
+    ("Enter ou", "Enter or", "Enter o"),
+    (
+        "Ação principal (escolhida em Geral)",
+        "Main action (chosen in General)",
+        "Acción principal (elegida en General)",
+    ),
+    (
+        "Dispara com Enter e ganha o botão em destaque; as outras ficam no menu ⋯ e nos atalhos",
+        "Runs with Enter and gets the highlighted button; the others stay in the ⋯ menu and shortcuts",
+        "Se ejecuta con Enter y recibe el botón destacado; las demás quedan en el menú ⋯ y en los atajos",
+    ),
+    (
+        "Ao copiar: Ctrl+C, o botão Copiar ou o Enter, se Copiar for a ação principal",
+        "When copying: Ctrl+C, the Copy button, or Enter if Copy is the main action",
+        "Al copiar: Ctrl+C, el botón Copiar o Enter, si Copiar es la acción principal",
+    ),
+    (
+        "Começar com uma região selecionada",
+        "Start with a region selected",
+        "Empezar con una región seleccionada",
+    ),
+    (
+        "Lembra a última região capturada (menos a tela inteira); na primeira vez, um trecho no centro",
+        "Remembers the last captured region (except the whole screen); the first time, a patch in the center",
+        "Recuerda la última región capturada (salvo la pantalla completa); la primera vez, un trozo en el centro",
+    ),
     ("Cor copiada.", "Color copied.", "Color copiado."),
     (
         "Copiar cor sob o cursor",

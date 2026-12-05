@@ -4,7 +4,7 @@
 //! Peças de interface do overlay: barra de ferramentas, popover, etiquetas, legenda e lupa.
 
 use super::*;
-use crate::i18n::t;
+use crate::i18n::{n, t};
 use eframe::egui::{Align2, FontFamily, FontId, RichText, Sense, vec2};
 
 fn font(size: f32) -> FontId {
@@ -87,8 +87,26 @@ fn color_swatch(ui: &mut egui::Ui, color: Color32, open: bool) -> egui::Response
     resp.on_hover_cursor(CursorIcon::PointingHand)
 }
 
-fn copy_button(ui: &mut egui::Ui) -> egui::Response {
-    let (rect, resp) = ui.allocate_exact_size(vec2(112.0, 36.0), Sense::click());
+/// Ícone, nome e atalho de cada ação principal possível.
+fn action_info(a: Primary) -> (Icon, &'static str, &'static str) {
+    match a {
+        Primary::Copy => (Icon::Copy, n("Copiar"), "Ctrl+C"),
+        Primary::Save => (Icon::Save, n("Salvar"), "Ctrl+S"),
+        Primary::SaveAs => (Icon::SaveAs, n("Salvar como…"), "Ctrl+Shift+S"),
+        Primary::Pin => (Icon::Pin, n("Fixar na tela"), "Ctrl+P"),
+        Primary::OpenWith => (Icon::OpenWith, n("Abrir com…"), "Ctrl+O"),
+    }
+}
+
+/// Botão em destaque da barra: a ação principal (Enter).
+fn primary_button(ui: &mut egui::Ui, action: Primary) -> egui::Response {
+    let (icon, label, key) = action_info(action);
+    let label = t(label);
+    let galley = ui
+        .painter()
+        .layout_no_wrap(label.to_string(), bold(14.0), Color32::WHITE);
+    let (rect, resp) =
+        ui.allocate_exact_size(vec2(38.0 + galley.size().x + 44.0, 36.0), Sense::click());
     let bg = if resp.hovered() {
         theme::accent_hover()
     } else {
@@ -97,7 +115,7 @@ fn copy_button(ui: &mut egui::Ui) -> egui::Response {
     ui.painter().rect_filled(rect, 8.0, bg);
     crate::icons::paint(
         ui.painter(),
-        Icon::Copy,
+        icon,
         Rect::from_center_size(
             Pos2::new(rect.left() + 22.0, rect.center().y),
             vec2(18.0, 18.0),
@@ -107,7 +125,7 @@ fn copy_button(ui: &mut egui::Ui) -> egui::Response {
     ui.painter().text(
         Pos2::new(rect.left() + 38.0, rect.center().y),
         Align2::LEFT_CENTER,
-        t("Copiar"),
+        label,
         bold(14.0),
         Color32::WHITE,
     );
@@ -118,7 +136,12 @@ fn copy_button(ui: &mut egui::Ui) -> egui::Response {
         font(13.0),
         Color32::from_white_alpha(170),
     );
-    resp.on_hover_text(t("Copiar e sair  (Enter ou Ctrl+C)"))
+    let tip = if action == Primary::Copy {
+        t("Copiar e sair  (Enter ou Ctrl+C)").to_string()
+    } else {
+        format!("{}  ({} {key})", label, t("Enter ou"))
+    };
+    resp.on_hover_text(tip)
         .on_hover_cursor(CursorIcon::PointingHand)
 }
 
@@ -182,15 +205,16 @@ impl App {
             (screen.right() - sz.x - 4.0).max(screen.left()),
         );
 
-        let (mut do_copy, mut do_save, mut do_undo, mut do_redo, mut do_settings) =
+        let primary = self.cfg.after.primary;
+        let (mut do_primary, mut do_save, mut do_undo, mut do_redo, mut do_settings) =
             (false, false, false, false, false);
-        let (mut do_pin, mut do_open) = (false, false);
-        let (mut do_save_as, mut do_full, mut toggle_drop) = (false, false, false);
+        let mut toggle_drop = false;
+        let mut more_rect = Rect::NOTHING;
         let dropper = self.eyedropper;
         let can_undo = !self.history.is_empty();
         let can_redo = !self.redo.is_empty();
-        let show_swatch = options(self.tool).is_some_and(|o| o.color);
-        let swatch_color = self.style().color;
+        let show_swatch = options(self.panel_tool()).is_some_and(|o| o.color);
+        let swatch_color = self.current_style().color;
 
         #[allow(deprecated)]
         let out = egui::Area::new(egui::Id::new("toolbar"))
@@ -223,14 +247,6 @@ impl App {
                             }
                             separator(ui);
                         }
-                        do_full = icon_button(
-                            ui,
-                            Icon::FullScreen,
-                            false,
-                            true,
-                            t("Selecionar o monitor inteiro  (Ctrl+A)"),
-                        )
-                        .clicked();
                         toggle_drop = icon_button(
                             ui,
                             Icon::Eyedropper,
@@ -254,28 +270,27 @@ impl App {
                         .clicked()
                             && can_redo;
                         separator(ui);
-                        do_save =
-                            icon_button(ui, Icon::Save, false, true, t("Salvar arquivo  (Ctrl+S)"))
-                                .clicked();
-                        do_save_as = icon_button(
-                            ui,
-                            Icon::SaveAs,
-                            false,
-                            true,
-                            t("Salvar como…  (Ctrl+Shift+S)"),
-                        )
-                        .clicked();
-                        do_pin =
-                            icon_button(ui, Icon::Pin, false, true, t("Fixar na tela  (Ctrl+P)"))
-                                .clicked();
-                        do_open =
-                            icon_button(ui, Icon::OpenWith, false, true, t("Abrir com…  (Ctrl+O)"))
-                                .clicked();
+                        if primary != Primary::Save {
+                            do_save = icon_button(
+                                ui,
+                                Icon::Save,
+                                false,
+                                true,
+                                t("Salvar arquivo  (Ctrl+S)"),
+                            )
+                            .clicked();
+                        }
+                        let more =
+                            icon_button(ui, Icon::More, self.more_open, true, t("Mais ações"));
+                        more_rect = more.rect;
+                        if more.clicked() {
+                            self.more_open = !self.more_open;
+                        }
                         do_settings =
                             icon_button(ui, Icon::Settings, false, true, t("Configurações"))
                                 .clicked();
                         ui.add_space(4.0);
-                        do_copy = copy_button(ui).clicked();
+                        do_primary = primary_button(ui, primary).clicked();
                     });
                     if let Some(m) = &self.message {
                         ui.colored_label(theme::PINK, m);
@@ -284,6 +299,7 @@ impl App {
             });
         let rect = out.response.rect;
         self.toolbar_size = rect.size();
+        self.more_btn = more_rect;
         if do_undo {
             self.undo();
         }
@@ -293,37 +309,122 @@ impl App {
         if do_save {
             self.do_save(ctx);
         }
-        if do_save_as {
-            self.do_save_as(ctx);
-        }
-        if do_full {
-            self.select_all(self.active.unwrap_or(0));
-        }
         if toggle_drop {
             self.commit_text();
             self.eyedropper = !self.eyedropper;
         }
-        if do_pin {
-            self.do_pin(ctx);
-        }
-        if do_open {
-            self.do_open_with(ctx);
-        }
         if do_settings {
             self.open_settings(ctx);
         }
-        if do_copy {
+        if do_primary {
             self.do_primary(ctx);
         }
         rect
     }
 
+    /// Menu "Mais": as ações menos frequentes, com o atalho ao lado de cada uma.
+    #[allow(deprecated)]
+    pub(super) fn more_menu(&mut self, ctx: &egui::Context, screen: Rect, toolbar: Rect) {
+        if !self.more_open {
+            return;
+        }
+        // Tudo o que não é a ação principal; Salvar já tem botão próprio na barra.
+        let mut items: Vec<(Option<Primary>, Icon, &str, &str)> = [
+            Primary::Copy,
+            Primary::SaveAs,
+            Primary::Pin,
+            Primary::OpenWith,
+        ]
+        .into_iter()
+        .filter(|a| *a != self.cfg.after.primary)
+        .map(|a| {
+            let (icon, label, key) = action_info(a);
+            (Some(a), icon, t(label), key)
+        })
+        .collect();
+        items.push((None, Icon::FullScreen, t("Monitor inteiro"), "Ctrl+A"));
+        let (w, h) = (270.0, items.len() as f32 * 34.0 + 12.0);
+        let btn = self.more_btn;
+        let x = (btn.right() - w).clamp(
+            screen.left() + 4.0,
+            (screen.right() - w - 4.0).max(screen.left()),
+        );
+        let below = toolbar.bottom() + 8.0;
+        let y = if below + h <= screen.bottom() - 4.0 {
+            below
+        } else {
+            (toolbar.top() - h - 8.0).max(screen.top() + 4.0)
+        };
+        let mut chosen = None;
+        let out = egui::Area::new(egui::Id::new("more_menu"))
+            .order(egui::Order::Foreground)
+            .fixed_pos(Pos2::new(x, y))
+            .show(ctx, |ui| {
+                panel_frame().show(ui, |ui| {
+                    ui.set_width(w - 16.0);
+                    ui.spacing_mut().item_spacing = vec2(0.0, 2.0);
+                    for (i, (_, icon, label, key)) in items.iter().enumerate() {
+                        let (rect, resp) =
+                            ui.allocate_exact_size(vec2(w - 16.0, 32.0), Sense::click());
+                        if resp.hovered() {
+                            ui.painter().rect_filled(rect, 8.0, theme::hover());
+                        }
+                        crate::icons::paint(
+                            ui.painter(),
+                            *icon,
+                            Rect::from_center_size(
+                                Pos2::new(rect.left() + 20.0, rect.center().y),
+                                vec2(18.0, 18.0),
+                            ),
+                            theme::text(),
+                        );
+                        ui.painter().text(
+                            Pos2::new(rect.left() + 40.0, rect.center().y),
+                            Align2::LEFT_CENTER,
+                            *label,
+                            font(14.0),
+                            theme::text(),
+                        );
+                        ui.painter().text(
+                            Pos2::new(rect.right() - 10.0, rect.center().y),
+                            Align2::RIGHT_CENTER,
+                            *key,
+                            FontId::monospace(11.0),
+                            theme::muted(),
+                        );
+                        if resp.on_hover_cursor(CursorIcon::PointingHand).clicked() {
+                            chosen = Some(i);
+                        }
+                    }
+                });
+            });
+        let outside = ctx.input(|i| {
+            i.pointer.any_pressed()
+                && i.pointer
+                    .interact_pos()
+                    .is_some_and(|p| !out.response.rect.contains(p) && !self.more_btn.contains(p))
+        });
+        if chosen.is_some() || outside {
+            self.more_open = false;
+        }
+        match chosen.map(|i| items[i].0) {
+            Some(Some(Primary::Copy)) => self.do_copy(ctx),
+            Some(Some(Primary::Save)) => self.do_save(ctx),
+            Some(Some(Primary::SaveAs)) => self.do_save_as(ctx),
+            Some(Some(Primary::Pin)) => self.do_pin(ctx),
+            Some(Some(Primary::OpenWith)) => self.do_open_with(ctx),
+            Some(None) => self.select_all(self.active.unwrap_or(0)),
+            None => {}
+        }
+    }
+
     /// Opções da ferramenta atual (cor, tamanho, estilo, sombra), logo abaixo da barra.
     pub(super) fn popover(&mut self, ctx: &egui::Context, screen: Rect, sel: Rect, toolbar: Rect) {
-        let Some(o) = options(self.tool).filter(|_| self.popover_open) else {
+        let tool = self.panel_tool();
+        let Some(o) = options(tool).filter(|_| self.popover_open) else {
             return;
         };
-        let tool = self.tool;
+        let editing_picked = self.tool == Tool::Select;
         let name = TOOLS
             .iter()
             .find(|i| i.tool == tool)
@@ -350,8 +451,15 @@ impl App {
         );
         let pos = Pos2::new(x, y);
 
-        let Some(st) = self.styles.get_mut(&tool) else {
-            return;
+        let mut picked_style = self.current_style();
+        let before = picked_style;
+        let st = if editing_picked {
+            &mut picked_style
+        } else {
+            match self.styles.get_mut(&tool) {
+                Some(st) => st,
+                None => return,
+            }
         };
         #[allow(deprecated)]
         let out = egui::Area::new(egui::Id::new("popover"))
@@ -498,6 +606,17 @@ impl App {
                     });
             });
         self.popover_size = out.response.rect.size();
+        if editing_picked {
+            let now = picked_style;
+            if now.color != before.color
+                || now.width != before.width
+                || now.dash != before.dash
+                || now.shadow != before.shadow
+                || now.filled != before.filled
+            {
+                self.restyle_picked(now);
+            }
+        }
     }
 
     /// Dimensões e posição da seleção, acima do canto superior esquerdo.

@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Valdecir Junior
 
-use crate::annot::{self, Annot, Dash, P, Shape, Tool};
-use crate::config::{self, Config, ToolCfg};
+use crate::annot::{self, Annot, AnnotHandle, Dash, P, Shape, Tool};
+use crate::config::{self, Config, Primary, ToolCfg};
 use crate::i18n::t;
 use crate::icons::Icon;
 use crate::post;
+use crate::region;
 use crate::selection::{self, Handle, Sel};
 use crate::text::{self, Anchor};
 use crate::theme::{self, Palette};
@@ -84,6 +85,11 @@ enum Drag {
         grab: P,
         orig: Sel,
     },
+    /// Redimensionando uma anotação pela alça (a original está em `App::resize_orig`).
+    ResizeAnnot {
+        idx: usize,
+        handle: AnnotHandle,
+    },
     /// Reposicionando uma anotação já existente.
     MoveAnnot {
         idx: usize,
@@ -95,8 +101,21 @@ enum Drag {
 /// Ações que o Ctrl+Z desfaz, da mais antiga para a mais recente.
 enum Action {
     Added,
-    Moved { idx: usize, delta: [f32; 2] },
-    Deleted { idx: usize, annot: Annot },
+    Moved {
+        idx: usize,
+        delta: [f32; 2],
+    },
+    Deleted {
+        idx: usize,
+        annot: Annot,
+    },
+    /// Anotação redimensionada ou com outra aparência; guarda como era antes.
+    /// `restyle`: mudanças seguidas de aparência na mesma anotação viram um passo só.
+    Edited {
+        idx: usize,
+        before: Annot,
+        restyle: bool,
+    },
 }
 
 /// Ações desfeitas que o Ctrl+Shift+Z refaz.
@@ -104,6 +123,7 @@ enum Redo {
     Add(Annot),
     Move { idx: usize, delta: [f32; 2] },
     Delete { idx: usize },
+    Edit { idx: usize, annot: Annot },
 }
 
 /// Texto em edição.
@@ -162,10 +182,18 @@ pub struct App {
     redo: Vec<Redo>,
     /// Anotação escolhida com a ferramenta Mover.
     picked: Option<usize>,
+    /// Anotação como era antes de começar a ser redimensionada.
+    resize_orig: Option<Annot>,
     current: Option<Annot>,
     tool: Tool,
     styles: HashMap<Tool, Style>,
     popover_open: bool,
+    /// Menu "Mais" (salvar como, fixar, abrir com…, monitor inteiro) aberto.
+    more_open: bool,
+    /// Região inicial ainda intocada (mantém a dica na tela até o primeiro arrasto).
+    fresh: bool,
+    /// Onde está o botão do menu "Mais" (para posicionar o menu e ignorar o clique nele).
+    more_btn: Rect,
     /// Seleção em pixels do monitor ativo.
     sel: Option<Sel>,
     drag: Option<Drag>,
@@ -273,9 +301,13 @@ impl App {
             history: vec![],
             redo: vec![],
             picked: None,
+            resize_orig: None,
             current: None,
             tool: Tool::Select,
             popover_open: true,
+            more_open: false,
+            fresh: false,
+            more_btn: Rect::NOTHING,
             sel: None,
             drag: None,
             editing: None,
@@ -475,7 +507,15 @@ impl App {
                     self.rebake();
                 }
             }
-            None => {}
+            Some(Action::Edited { idx, before, .. }) if idx < self.annots.len() => {
+                let pix = self.is_pixelate(idx);
+                let after = std::mem::replace(&mut self.annots[idx], before);
+                self.redo.push(Redo::Edit { idx, annot: after });
+                if pix {
+                    self.rebake();
+                }
+            }
+            Some(Action::Edited { .. }) | None => {}
         }
         self.picked = self.picked.filter(|i| *i < self.annots.len());
     }
@@ -507,10 +547,72 @@ impl App {
                     self.rebake();
                 }
             }
-            Some(Redo::Delete { .. }) => {}
+            Some(Redo::Edit { idx, annot }) if idx < self.annots.len() => {
+                let pix = self.is_pixelate(idx);
+                let before = std::mem::replace(&mut self.annots[idx], annot);
+                self.history.push(Action::Edited {
+                    idx,
+                    before,
+                    restyle: false,
+                });
+                if pix {
+                    self.rebake();
+                }
+            }
+            Some(Redo::Delete { .. }) | Some(Redo::Edit { .. }) => {}
             None => {}
         }
         self.picked = None;
+    }
+
+    /// Estilo mostrado no painel: o da anotação escolhida (se houver) ou o da ferramenta.
+    fn current_style(&self) -> Style {
+        match self.picked.and_then(|i| self.annots.get(i)) {
+            Some(a) if self.tool == Tool::Select => Style {
+                color: Color32::from_rgb(a.color[0], a.color[1], a.color[2]),
+                width: a.width,
+                dash: a.dash,
+                shadow: a.shadow,
+                filled: a.filled,
+            },
+            _ => self.style(),
+        }
+    }
+
+    /// Ferramenta cujas opções o painel mostra: a da anotação escolhida, se for o caso.
+    fn panel_tool(&self) -> Tool {
+        match self.picked.and_then(|i| self.annots.get(i)) {
+            Some(a) if self.tool == Tool::Select => a.tool(),
+            _ => self.tool,
+        }
+    }
+
+    /// Aplica um estilo novo à anotação escolhida, guardando o passo para o Ctrl+Z.
+    fn restyle_picked(&mut self, st: Style) {
+        let Some(idx) = self.picked.filter(|i| *i < self.annots.len()) else {
+            return;
+        };
+        let before = self.annots[idx].clone();
+        {
+            let a = &mut self.annots[idx];
+            a.color = [st.color.r(), st.color.g(), st.color.b(), 255];
+            a.width = st.width;
+            a.dash = st.dash;
+            a.shadow = st.shadow;
+            a.filled = st.filled;
+        }
+        let merge = matches!(
+            self.history.last(),
+            Some(Action::Edited { idx: i, restyle: true, .. }) if *i == idx
+        );
+        if !merge {
+            self.history.push(Action::Edited {
+                idx,
+                before,
+                restyle: true,
+            });
+        }
+        self.redo.clear();
     }
 
     fn delete_picked(&mut self) {
@@ -560,8 +662,48 @@ impl App {
         (r > l + 1 && b > t + 1).then_some([l, t, r - l, b - t])
     }
 
+    /// Abre o editor com uma região já escolhida: a última capturada (se a tela inteira não
+    /// foi a última) ou um trecho pequeno e centralizado.
+    pub fn preselect(&mut self) {
+        if !self.cfg.capture.start_region || !self.cfg.after.open_editor || self.screens.is_empty()
+        {
+            return;
+        }
+        let saved = region::load();
+        let m = saved.map_or(0, |s| s.monitor).min(self.screens.len() - 1);
+        let (w, h) = self.screens[m].original.dimensions();
+        let (w, h) = (w as f32, h as f32);
+        let sel = saved.filter(|s| s.monitor == m).map_or_else(
+            || region::default_rect(w, h),
+            |s| region::from_fractions(s.frac, w, h),
+        );
+        self.active = Some(m);
+        self.sel = Some(sel);
+        self.tool = Tool::Select;
+        self.fresh = true;
+    }
+
+    /// Guarda a região para a próxima captura (a tela inteira não conta).
+    fn remember_region(&self) {
+        let (Some(m), Some(sel)) = (self.active, self.sel) else {
+            return;
+        };
+        if !self.cfg.capture.start_region {
+            return;
+        }
+        let (w, h) = self.screens[m].original.dimensions();
+        let (w, h) = (w as f32, h as f32);
+        if !region::is_whole(sel, w, h) {
+            region::save(&region::Saved {
+                monitor: m,
+                frac: region::to_fractions(sel, w, h),
+            });
+        }
+    }
+
     fn export(&mut self) -> Option<RgbaImage> {
         self.commit_text();
+        self.remember_region();
         annot::render(
             self.screens[self.active?].base(),
             self.selection_px()?,
@@ -569,8 +711,19 @@ impl App {
         )
     }
 
-    /// Enter ou botão Copiar: faz o que estiver ligado em Configurações > Geral.
+    /// Enter ou botão em destaque: a ação principal escolhida em Configurações > Geral.
     fn do_primary(&mut self, ctx: &egui::Context) {
+        match self.cfg.after.primary {
+            Primary::Copy => self.do_copy(ctx),
+            Primary::Save => self.do_save(ctx),
+            Primary::SaveAs => self.do_save_as(ctx),
+            Primary::Pin => self.do_pin(ctx),
+            Primary::OpenWith => self.do_open_with(ctx),
+        }
+    }
+
+    /// Copiar (Ctrl+C): faz o que estiver ligado em Configurações > Geral.
+    fn do_copy(&mut self, ctx: &egui::Context) {
         self.finish(ctx, post::Action::Primary);
     }
 
@@ -775,11 +928,15 @@ impl App {
                 i.focused || i.pointer.hover_pos().is_some(),
             )
         });
-        if esc && self.eyedropper {
+        if esc && self.more_open {
+            self.more_open = false;
+        } else if esc && self.eyedropper {
             self.eyedropper = false;
         } else if esc {
             Self::close_all(ctx);
-        } else if enter || copy {
+        } else if copy {
+            self.do_copy(ctx);
+        } else if enter {
             self.do_primary(ctx);
         } else if save_as {
             self.do_save_as(ctx);
@@ -871,6 +1028,7 @@ impl App {
             if !busy {
                 let tb = self.toolbar(ctx, screen, sel_screen);
                 self.popover(ctx, screen, sel_screen, tb);
+                self.more_menu(ctx, screen, tb);
             }
             self.text_editor(ctx, screen, scale);
             self.flash(ui, ctx, sel_screen);
@@ -961,6 +1119,7 @@ impl App {
 
             if resp.drag_started() && !self.eyedropper {
                 self.message = None;
+                self.fresh = false;
                 if let Some(start) = origin {
                     let on_handle = self
                         .sel
@@ -970,10 +1129,27 @@ impl App {
                     } else {
                         None
                     };
-                    if self.tool == Tool::Select {
+                    let on_annot_handle = if self.tool == Tool::Select {
+                        self.picked
+                            .and_then(|i| self.annots.get(i).map(|a| (i, a)))
+                            .and_then(|(i, a)| {
+                                a.handles()
+                                    .into_iter()
+                                    .find(|h| {
+                                        (h.pos[0] - start[0]).hypot(h.pos[1] - start[1]) <= hit_r
+                                    })
+                                    .map(|h| (i, h))
+                            })
+                    } else {
+                        None
+                    };
+                    if self.tool == Tool::Select && on_annot_handle.is_none() {
                         self.picked = hit_annot;
                     }
-                    self.drag = if let Some(idx) = hit_annot {
+                    self.drag = if let Some((idx, handle)) = on_annot_handle {
+                        self.resize_orig = self.annots.get(idx).cloned();
+                        Some(Drag::ResizeAnnot { idx, handle })
+                    } else if let Some(idx) = hit_annot {
                         Some(Drag::MoveAnnot {
                             idx,
                             last: start,
@@ -1017,6 +1193,21 @@ impl App {
                     }
                     Drag::Resize { handle, orig } => {
                         self.sel = Some(selection::resize(orig, handle, p, bounds))
+                    }
+                    Drag::ResizeAnnot { idx, handle } => {
+                        if let (Some(orig), Some(a)) =
+                            (self.resize_orig.as_ref(), self.annots.get_mut(idx))
+                        {
+                            let mut q = clamp_sel(p, self.sel);
+                            if shift {
+                                if let Shape::Line(..) | Shape::Arrow(..) = orig.shape {
+                                    q = clamp_sel(selection::snap45(handle.anchor, q), self.sel);
+                                } else if !matches!(orig.shape, Shape::Pen(_)) {
+                                    q = clamp_sel(selection::square(handle.anchor, q), self.sel);
+                                }
+                            }
+                            a.resize_from(orig, handle, q);
+                        }
                     }
                     Drag::MoveAnnot { idx, last, total } => {
                         let delta = [p[0] - last[0], p[1] - last[1]];
@@ -1097,6 +1288,19 @@ impl App {
                             self.push_annot(a);
                         }
                     }
+                    Some(Drag::ResizeAnnot { idx, .. }) => {
+                        if let Some(before) = self.resize_orig.take() {
+                            self.history.push(Action::Edited {
+                                idx,
+                                before,
+                                restyle: false,
+                            });
+                            self.redo.clear();
+                        }
+                        if self.is_pixelate(idx) {
+                            self.rebake();
+                        }
+                    }
                     Some(Drag::MoveAnnot { idx, total, .. }) if total != [0.0, 0.0] => {
                         self.history.push(Action::Moved { idx, delta: total });
                         self.redo.clear();
@@ -1134,7 +1338,17 @@ impl App {
             // Mover: um clique só escolhe o elemento (para apagar com Delete).
             if resp.clicked() && self.tool == Tool::Select {
                 if let Some(p) = pos {
-                    self.picked = self.annots.iter().rposition(|a| a.hit(p, tol));
+                    let on_handle = self
+                        .picked
+                        .and_then(|i| self.annots.get(i))
+                        .is_some_and(|a| {
+                            a.handles()
+                                .iter()
+                                .any(|h| (h.pos[0] - p[0]).hypot(h.pos[1] - p[1]) <= hit_r)
+                        });
+                    if !on_handle {
+                        self.picked = self.annots.iter().rposition(|a| a.hit(p, tol));
+                    }
                 }
             }
 
@@ -1144,8 +1358,19 @@ impl App {
                 let icon = match (hover, self.sel) {
                     _ if self.eyedropper => CursorIcon::Crosshair,
                     (Some(h), Some(s)) => {
+                        let on_handle = self.tool == Tool::Select
+                            && self
+                                .picked
+                                .and_then(|i| self.annots.get(i))
+                                .is_some_and(|a| {
+                                    a.handles()
+                                        .iter()
+                                        .any(|k| (k.pos[0] - h[0]).hypot(k.pos[1] - h[1]) <= hit_r)
+                                });
                         if matches!(self.drag, Some(Drag::MoveAnnot { .. })) {
                             CursorIcon::Grabbing
+                        } else if on_handle || matches!(self.drag, Some(Drag::ResizeAnnot { .. })) {
+                            CursorIcon::Crosshair
                         } else if self.tool == Tool::Select
                             && self.annots.iter().any(|a| a.hit(h, tol))
                         {
@@ -1220,6 +1445,16 @@ impl App {
                         Stroke::new(1.5, theme::accent_hover()),
                         StrokeKind::Middle,
                     );
+                    for h in a.handles() {
+                        let hr = Rect::from_center_size(to_s(h.pos), egui::vec2(9.0, 9.0));
+                        clipped.rect_filled(hr, 2.0, Color32::WHITE);
+                        clipped.rect_stroke(
+                            hr,
+                            2.0,
+                            Stroke::new(1.5, theme::accent()),
+                            StrokeKind::Outside,
+                        );
+                    }
                 }
 
                 for h in selection::HANDLES {
@@ -1243,7 +1478,7 @@ impl App {
             }
         }
 
-        if self.active.is_none() || (!mine && self.tool == Tool::Select) {
+        if self.active.is_none() || (mine && self.fresh) || (!mine && self.tool == Tool::Select) {
             self.hint(&painter, screen);
         }
 

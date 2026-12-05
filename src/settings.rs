@@ -255,6 +255,10 @@ impl Settings {
 
         ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
             let mut close = false;
+            if widgets::button_wide(ui, t("Fechar  (Esc)")).clicked() {
+                close = true;
+            }
+            ui.add_space(8.0);
             egui::Frame::NONE
                 .fill(theme::panel())
                 .stroke(Stroke::new(1.0, theme::panel_border()))
@@ -275,10 +279,6 @@ impl Settings {
                         ),
                     };
                 });
-            ui.add_space(8.0);
-            if widgets::button(ui, t("Fechar  (Esc)"), false).clicked() {
-                close = true;
-            }
             if close {
                 ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
             }

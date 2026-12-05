@@ -189,6 +189,15 @@ pub fn swatch(ui: &mut egui::Ui, color: Color32, selected: bool, size: f32) -> e
 
 /// Botão de texto: o principal (cor de destaque) ou o discreto.
 pub fn button(ui: &mut egui::Ui, text: &str, primary: bool) -> egui::Response {
+    button_sized(ui, text, primary, false)
+}
+
+/// Botão que ocupa toda a largura disponível.
+pub fn button_wide(ui: &mut egui::Ui, text: &str) -> egui::Response {
+    button_sized(ui, text, false, true)
+}
+
+fn button_sized(ui: &mut egui::Ui, text: &str, primary: bool, wide: bool) -> egui::Response {
     let color = if primary {
         Color32::WHITE
     } else {
@@ -197,7 +206,11 @@ pub fn button(ui: &mut egui::Ui, text: &str, primary: bool) -> egui::Response {
     let galley = ui
         .painter()
         .layout_no_wrap(text.to_string(), font(13.0), color);
-    let (rect, resp) = ui.allocate_exact_size(galley.size() + vec2(28.0, 14.0), Sense::click());
+    let mut size = galley.size() + vec2(28.0, 14.0);
+    if wide {
+        size.x = ui.available_width();
+    }
+    let (rect, resp) = ui.allocate_exact_size(size, Sense::click());
     let bg = match (primary, resp.hovered()) {
         (true, true) => theme::accent_hover(),
         (true, false) => theme::accent(),

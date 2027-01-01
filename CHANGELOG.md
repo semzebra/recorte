@@ -7,6 +7,7 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Segurança
 - **Ocultar** (tecla `0`, antes "Pixelar") agora cobre a área com uma **tarja opaca** por padrão: texto pixelado pode ser recuperado. Pixelar continua disponível como estilo, com um aviso no painel. A cor e o estilo iniciais ficam em Configurações > Ferramentas.
+- Dependências atualizadas: `zbus` 6.12 corrige três falhas em que uma mensagem podia travar ou cortar a comunicação com o sistema (RUSTSEC-2026-0724, 0740 e 0752); `serde` e `owned_ttf_parser` saem de versões retiradas.
 
 ### Alterado
 - Com anotações feitas, o primeiro `Esc` avisa e só o segundo descarta e fecha o editor.

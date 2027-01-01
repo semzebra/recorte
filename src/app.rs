@@ -15,6 +15,9 @@ use eframe::egui::{self, Color32, CursorIcon, Pos2, Rect, Stroke, StrokeKind};
 use image::RgbaImage;
 use std::collections::HashMap;
 
+pub mod detect;
+#[cfg(test)]
+mod snapshot;
 mod ui;
 
 /// Cor, espessura e estilo lembrados por ferramenta.
@@ -105,6 +108,8 @@ enum Drag {
 /// Ações que o Ctrl+Z desfaz, da mais antiga para a mais recente.
 enum Action {
     Added,
+    /// Várias anotações de uma vez (tarjas sugeridas); valem por um passo só.
+    AddedMany(usize),
     Moved {
         idx: usize,
         delta: [f32; 2],
@@ -125,6 +130,7 @@ enum Action {
 /// Ações desfeitas que o Ctrl+Shift+Z refaz.
 enum Redo {
     Add(Annot),
+    AddMany(Vec<Annot>),
     Move { idx: usize, delta: [f32; 2] },
     Delete { idx: usize },
     Edit { idx: usize, annot: Annot },
@@ -209,6 +215,8 @@ pub struct App {
     toolbar_size: egui::Vec2,
     popover_size: egui::Vec2,
     message: Option<String>,
+    /// Dados sensíveis achados na região (ver `detect`).
+    detect: detect::Detect,
     /// Destino explícito via linha de comando (`-o`/`--output`/`--stdout`).
     output: Option<crate::cli::OutputTarget>,
     /// Seletor de arquivo aberto em segundo plano ("Salvar como…").
@@ -321,6 +329,7 @@ impl App {
             toolbar_size: egui::vec2(640.0, 52.0),
             popover_size: egui::vec2(300.0, 200.0),
             message: None,
+            detect: Default::default(),
             output,
             save_as_rx: None,
             closing: None,
@@ -433,6 +442,7 @@ impl App {
         self.editing = None;
         self.sel = None;
         self.active = Some(m);
+        self.reset_detection();
     }
 
     fn rebake(&mut self) {
@@ -496,6 +506,10 @@ impl App {
                     self.rebake();
                 }
             }
+            Some(Action::AddedMany(n)) => {
+                let from = self.annots.len().saturating_sub(n);
+                self.redo.push(Redo::AddMany(self.annots.split_off(from)));
+            }
             Some(Action::Moved { idx, delta }) => {
                 if let Some(a) = self.annots.get_mut(idx) {
                     a.translate([-delta[0], -delta[1]]);
@@ -536,6 +550,10 @@ impl App {
                 if pix {
                     self.rebake();
                 }
+            }
+            Some(Redo::AddMany(v)) => {
+                self.history.push(Action::AddedMany(v.len()));
+                self.annots.extend(v);
             }
             Some(Redo::Move { idx, delta }) => {
                 if let Some(a) = self.annots.get_mut(idx) {
@@ -934,6 +952,7 @@ impl App {
             open,
             select_all,
             pick_color,
+            cover,
             ptr,
             here,
         ) = ctx.input(|i| {
@@ -966,6 +985,7 @@ impl App {
                         || i.events.iter().any(
                             |e| matches!(e, egui::Event::Text(t) if t.eq_ignore_ascii_case("c")),
                         )),
+                !ctrl && !alt && i.key_pressed(egui::Key::T),
                 i.pointer.latest_pos(),
                 i.focused || i.pointer.hover_pos().is_some(),
             )
@@ -1000,6 +1020,8 @@ impl App {
             self.redo_action();
         } else if undo {
             self.undo();
+        } else if cover {
+            self.cover_exposed();
         } else if delete {
             self.delete_picked();
         }
@@ -1057,6 +1079,7 @@ impl App {
             Self::close_all(ctx);
         }
         self.poll_save_as(ctx);
+        self.poll_detect(ctx);
         let m = self.screen_for_window(ctx, win);
         self.shortcuts(ctx, win, m);
         if self.tool != Tool::Select {
@@ -1480,6 +1503,15 @@ impl App {
                 let clipped = painter.with_clip_rect(sr);
                 for a in self.annots.iter().chain(self.current.iter()) {
                     draw_annot(&clipped, a, &to_s, scale, &mut self.text_cache, &ctx);
+                }
+                for f in self.exposed() {
+                    let [fl, ft, fr, fb] = f.rect.map(|v| v as f32);
+                    clipped.rect_stroke(
+                        Rect::from_min_max(to_s([fl, ft]), to_s([fr, fb])).expand(2.0),
+                        2.0,
+                        Stroke::new(2.0, theme::PINK),
+                        StrokeKind::Outside,
+                    );
                 }
                 if let Some(a) = self.picked.and_then(|i| self.annots.get(i)) {
                     let bx = a.bounds();

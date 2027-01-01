@@ -128,6 +128,12 @@ ferramenta lembra a própria cor, espessura e estilo, que ficam no painel logo a
 
 Texto, números e traços aceitam **sombra**.
 
+**Dados sensíveis:** com o pacote opcional `tesseract-ocr` instalado, o editor lê a região escolhida em
+segundo plano, contorna e-mails, CPF, CNPJ, cartões, telefones, IPs, tokens, senhas, chaves Pix e placas, e
+oferece **Cobrir** (tecla `T`) com tarjas ou **Ignorar**. Nada sai do computador. A leitura falha às
+vezes: confira a imagem antes de compartilhar. Dá para desligar em Configurações > Geral. Para um arquivo
+pronto, use `recorte --scan imagem.png -o saida.png`.
+
 Teclas: `Enter` dispara a ação principal (copiar, por padrão; escolha em Configurações > Geral) · `Ctrl+C` copia e sai · `Ctrl+S` salva · `Ctrl+P` fixa na tela · `Ctrl+O` abre em outro programa · `Ctrl+Z` desfaz · `Ctrl+Shift+Z` ou
 `Ctrl+Y` refaz · `Esc` cancela (com anotações feitas, pede um segundo `Esc`). Ao arrastar: `Espaço` move a seleção inteira · `Shift` mantém a
 proporção (quadrado, ou linhas em múltiplos de 45°).
@@ -172,6 +178,9 @@ RECORTE_DEBUG=1 cargo run --release  # mostra o layout de monitores e o tempo de
 
 Só uma captura roda por vez: apertar o atalho com o Recorte aberto é ignorado. Para abrir várias
 (por exemplo, para documentar a própria interface), use `RECORTE_ALLOW_MULTIPLE=1`.
+
+`RECORTE_SNAPSHOT=/pasta cargo test --release editor_snapshot -- --ignored` roda o editor sem abrir
+janela e grava imagens da interface (precisa do Tesseract).
 
 `RECORTE_DEMO=1` abre uma tela cheia com imagem sintética (só para testes visuais; feche com `Esc`).
 

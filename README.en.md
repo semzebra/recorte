@@ -135,6 +135,12 @@ or close it).
 
 Text, numbers and strokes accept a **shadow**.
 
+**Sensitive data:** with the optional `tesseract-ocr` package installed, the editor reads the chosen region in
+the background, outlines emails, Brazilian IDs (CPF, CNPJ), cards, phone numbers, IPs, tokens, passwords, Pix
+keys and license plates, and offers to **Cover** them (`T` key) with solid bars or **Ignore** them. Nothing
+leaves the computer. Reading can miss data: check the image before sharing. Turn it off in Settings >
+General. For an existing file, use `recorte --scan image.png -o output.png`.
+
 Keys: `Enter` or `Ctrl+C` copies and exits · `Ctrl+S` saves · `Ctrl+P` pins on screen · `Ctrl+O` opens
 in another program · `Ctrl+Z` undoes · `Ctrl+Shift+Z` or `Ctrl+Y` redoes · `Esc` cancels (asks for a second `Esc` if there are annotations). While
 dragging: `Space` moves the whole selection · `Shift` keeps proportions (square, or lines in

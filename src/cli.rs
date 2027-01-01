@@ -17,6 +17,8 @@ pub enum Mode {
     OpenWith,
     /// Processo filho: janela flutuante com a captura (`--pin ARQUIVO`).
     Pin,
+    /// Procura dados sensíveis num arquivo de imagem (`--scan ARQUIVO`).
+    Scan,
 }
 
 /// Onde gravar a captura quando especificada na linha de comando.
@@ -29,7 +31,7 @@ pub enum OutputTarget {
 #[derive(Debug, PartialEq, Eq, Clone)]
 pub struct Cli {
     pub mode: Mode,
-    /// Arquivo de `--pin` e `--open-with`.
+    /// Arquivo de `--pin`, `--open-with` e `--scan`.
     pub file: Option<std::path::PathBuf>,
     /// Captura toda a área de trabalho e age direto, sem selecionar região.
     pub fullscreen: bool,
@@ -76,7 +78,7 @@ impl CliError {
 
 /// Texto de `--help`, no idioma atual.
 pub fn usage() -> String {
-    let opts: [(String, &str); 7] = [
+    let opts: [(String, &str); 8] = [
         (
             "(sem opções)".to_string(),
             t("escolhe uma região e abre o editor"),
@@ -100,6 +102,10 @@ pub fn usage() -> String {
         (
             "--settings".to_string(),
             t("abre a janela de configurações"),
+        ),
+        (
+            format!("--scan {}", t("ARQUIVO")),
+            t("procura dados sensíveis na imagem (experimental); -o grava com tarjas"),
         ),
         ("-V, --version".to_string(), t("mostra a versão")),
     ];
@@ -145,11 +151,11 @@ pub fn parse<I: IntoIterator<Item = String>>(args: I) -> Result<Cli, CliError> {
         match a.as_str() {
             "--settings" => cli.mode = Mode::Settings,
             "--post" => cli.mode = Mode::Post,
-            "--pin" | "--open-with" => {
-                cli.mode = if a == "--pin" {
-                    Mode::Pin
-                } else {
-                    Mode::OpenWith
+            "--pin" | "--open-with" | "--scan" => {
+                cli.mode = match a.as_str() {
+                    "--pin" => Mode::Pin,
+                    "--scan" => Mode::Scan,
+                    _ => Mode::OpenWith,
                 };
                 cli.file = Some(
                     it.next()
@@ -268,6 +274,9 @@ mod tests {
         assert_eq!((c.mode, c.file), (Mode::Pin, Some("/tmp/a.png".into())));
         let c = p(&["--open-with", "b.png"]).unwrap();
         assert_eq!(c.mode, Mode::OpenWith);
+        let c = p(&["--scan", "c.png", "-o", "d.png"]).unwrap();
+        assert_eq!((c.mode, c.file), (Mode::Scan, Some("c.png".into())));
+        assert_eq!(c.output, Some(OutputTarget::File("d.png".into())));
         assert!(p(&["--pin"]).is_err(), "sem arquivo é erro de uso");
     }
 

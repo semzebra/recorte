@@ -629,11 +629,20 @@ fn draw_one(pm: &mut sk::Pixmap, a: &Annot, ts: sk::Transform, origin: (i32, i32
         }
         Shape::Redact(p, q) => {
             // Pixelado: já está na imagem base (`bake`).
+            if !a.filled {
+                return;
+            }
+            // Recorta na borda antes de desenhar: com coordenadas negativas o tiny-skia
+            // arredonda e pinta um pixel a mais do outro lado.
             let [l, t, r, b] = bar_rect(*p, *q);
-            if let Some(rc) = sk::Rect::from_ltrb(l, t, r, b).filter(|_| a.filled) {
+            let (ox, oy) = (origin.0 as f32, origin.1 as f32);
+            let (w, h) = (pm.width() as f32, pm.height() as f32);
+            let (l, r) = ((l - ox).clamp(0.0, w), (r - ox).clamp(0.0, w));
+            let (t, b) = ((t - oy).clamp(0.0, h), (b - oy).clamp(0.0, h));
+            if let Some(rc) = sk::Rect::from_ltrb(l, t, r, b) {
                 let mut bar = paint(a.color, Some(255));
                 bar.anti_alias = false;
-                pm.fill_rect(rc, &bar, ts, None);
+                pm.fill_rect(rc, &bar, sk::Transform::identity(), None);
             }
         }
         Shape::Text { pos, text: s } => {

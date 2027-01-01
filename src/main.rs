@@ -16,10 +16,13 @@ mod icons;
 mod instance;
 mod monitors;
 mod notify;
+mod ocr;
 mod pin;
 mod post;
 mod region;
+mod scan;
 mod selection;
+mod sensitive;
 mod settings;
 mod shortcut;
 mod text;
@@ -78,6 +81,14 @@ fn main() -> eframe::Result<()> {
                 Some(f) => pin::run(f),
                 None => Ok(()),
             };
+        }
+        cli::Mode::Scan => {
+            let _ = config::load(); // idioma das mensagens
+            if let Some(Err(e)) = cli.file.as_ref().map(|f| scan::run(f, cli.output.as_ref())) {
+                eprintln!("recorte: {e}");
+                std::process::exit(1);
+            }
+            return Ok(());
         }
         cli::Mode::Capture => {}
     }

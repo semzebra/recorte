@@ -661,7 +661,8 @@ impl Settings {
                         }
                     });
                 });
-                if opts.size.is_none() && !opts.dash && !opts.label && !opts.shadow {
+                if opts.size.is_none() && !opts.dash && !opts.label && !opts.shadow && !opts.redact
+                {
                     return;
                 }
                 ui.add_space(8.0);
@@ -692,6 +693,13 @@ impl Settings {
                             ui,
                             &mut tc.filled,
                             &[(false, t("Contorno")), (true, t("Preenchido"))],
+                        );
+                    }
+                    if opts.redact {
+                        widgets::segmented(
+                            ui,
+                            &mut tc.filled,
+                            &[(true, t("Tarja")), (false, t("Pixelar"))],
                         );
                     }
                     if opts.label {

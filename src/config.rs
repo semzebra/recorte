@@ -205,7 +205,7 @@ impl Default for ToolCfg {
 }
 
 /// Ferramentas que têm estilo configurável, na ordem da barra.
-pub const STYLED_TOOLS: [Tool; 8] = [
+pub const STYLED_TOOLS: [Tool; 9] = [
     Tool::Pen,
     Tool::Line,
     Tool::Arrow,
@@ -214,6 +214,7 @@ pub const STYLED_TOOLS: [Tool; 8] = [
     Tool::Highlight,
     Tool::Text,
     Tool::Number,
+    Tool::Redact,
 ];
 
 pub fn tool_key(t: Tool) -> Option<&'static str> {
@@ -226,7 +227,8 @@ pub fn tool_key(t: Tool) -> Option<&'static str> {
         Tool::Highlight => "highlight",
         Tool::Text => "text",
         Tool::Number => "number",
-        Tool::Select | Tool::Pixelate => return None,
+        Tool::Redact => "redact",
+        Tool::Select => return None,
     })
 }
 
@@ -250,6 +252,12 @@ pub fn default_tool(t: Tool) -> ToolCfg {
         },
         Tool::Number => ToolCfg {
             color: "#7C5CFF".into(),
+            ..base
+        },
+        // Tarja opaca por padrão: pixelar texto pode ser revertido.
+        Tool::Redact => ToolCfg {
+            color: "#000000".into(),
+            filled: true,
             ..base
         },
         _ => base,
@@ -427,6 +435,12 @@ mod tests {
             STYLED_TOOLS.len(),
             "ferramentas faltantes são completadas"
         );
+    }
+
+    #[test]
+    fn redact_is_a_solid_bar_even_with_an_old_config_file() {
+        let c = parse("[tools.arrow]\nwidth = 9.0\n").unwrap().normalize();
+        assert!(c.tool(Tool::Redact).filled);
     }
 
     #[test]

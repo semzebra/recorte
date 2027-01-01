@@ -9,7 +9,7 @@
 **Português** · [English](README.en.md)
 
 Captura de tela leve para Linux, escrita em Rust, com editor de anotações no estilo do Flameshot:
-setas, texto, marcadores numerados, marca-texto, pixelar e mais. É um executável único, não
+setas, texto, marcadores numerados, marca-texto, tarja e mais. É um executável único, não
 mantém nenhum processo em segundo plano e não exige bibliotecas de desenvolvimento do sistema.
 
 > **Situação:** projeto pessoal, desenvolvido e testado no Debian 12 + GNOME + Wayland. A captura em
@@ -25,7 +25,7 @@ _Editor sobre uma imagem de demonstração (`RECORTE_DEMO=1`)._
 - **Captura de região** com lupa de pixels (mostra a cor em hex) e suporte a vários monitores.
 - **Tela inteira** direto, sem seleção, e **atraso** configurável antes de capturar.
 - **Editor:** lápis, linha, seta, retângulo, círculo, marca-texto, texto (com fundo "etiqueta"),
-  marcador numerado e pixelar; linhas tracejadas ou pontilhadas; sombra; mover, apagar, desfazer e refazer.
+  marcador numerado e ocultar (tarja ou pixelar); linhas tracejadas ou pontilhadas; sombra; mover, apagar, desfazer e refazer.
 - **Depois de capturar:** copiar e/ou salvar (PNG, JPG ou WebP), com flash e som de obturador, notificação, miniatura e botões.
 - **Configurações** em janela própria, tema claro/escuro e atalhos globais no GNOME.
 - **Levar a captura adiante:** **fixar na tela** (janela flutuante, `Ctrl+P`) e **abrir com…** outro programa (`Ctrl+O`).
@@ -124,12 +124,12 @@ ferramenta lembra a própria cor, espessura e estilo, que ficam no painel logo a
 | Marca-texto | 7 | |
 | Texto | 8 | clique e digite, Enter confirma; o estilo "Etiqueta" põe um fundo colorido |
 | Número | 9 | marcadores 1, 2, 3… a cada clique |
-| Pixelar | 0 | esconde informação sensível |
+| Ocultar | 0 | tarja opaca (padrão), para informação sensível; o estilo "Pixelar" é só efeito visual, pois texto pixelado pode ser recuperado |
 
 Texto, números e traços aceitam **sombra**.
 
 Teclas: `Enter` dispara a ação principal (copiar, por padrão; escolha em Configurações > Geral) · `Ctrl+C` copia e sai · `Ctrl+S` salva · `Ctrl+P` fixa na tela · `Ctrl+O` abre em outro programa · `Ctrl+Z` desfaz · `Ctrl+Shift+Z` ou
-`Ctrl+Y` refaz · `Esc` cancela. Ao arrastar: `Espaço` move a seleção inteira · `Shift` mantém a
+`Ctrl+Y` refaz · `Esc` cancela (com anotações feitas, pede um segundo `Esc`). Ao arrastar: `Espaço` move a seleção inteira · `Shift` mantém a
 proporção (quadrado, ou linhas em múltiplos de 45°).
 
 ## Configurações

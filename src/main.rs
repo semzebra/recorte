@@ -105,7 +105,9 @@ fn main() -> eframe::Result<()> {
         match capture::capture() {
             Ok(img) => Some(img),
             Err(e) => {
+                // Aberto pela tecla Print não há terminal: sem o aviso, nada aconteceria.
                 eprintln!("recorte: {e}");
+                notify::simple(t("Não foi possível concluir a captura"), &e);
                 std::process::exit(1);
             }
         }

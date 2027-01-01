@@ -16,7 +16,7 @@ pub enum Tool {
     Rect,
     Ellipse,
     Highlight,
-    Pixelate,
+    Redact,
     Text,
     Number,
 }
@@ -29,7 +29,8 @@ pub enum Shape {
     Rect(P, P),
     Ellipse(P, P),
     Highlight(P, P),
-    Pixelate(P, P),
+    /// Área oculta: tarja opaca (`filled`) ou pixelada, que é só efeito visual.
+    Redact(P, P),
     /// Texto com o canto superior esquerdo em `pos`.
     Text {
         pos: P,
@@ -67,7 +68,7 @@ pub struct Annot {
     pub width: f32,
     pub dash: Dash,
     pub shadow: bool,
-    /// Só para texto: desenha uma etiqueta colorida atrás.
+    /// Texto: etiqueta colorida atrás. Formas: preenchidas. Ocultar: tarja em vez de pixelar.
     pub filled: bool,
 }
 
@@ -105,7 +106,7 @@ pub fn shadow_layers(a: &Annot) -> Vec<Annot> {
         // A cabeça da seta cresce com a espessura: várias camadas formariam degraus.
         Shape::Arrow(..) => &[(0.0, 70)],
         Shape::Text { .. } | Shape::Number { .. } => &[(0.0, 90)],
-        Shape::Highlight(..) | Shape::Pixelate(..) => &[],
+        Shape::Highlight(..) | Shape::Redact(..) => &[],
     };
     layers
         .iter()
@@ -203,7 +204,7 @@ impl Annot {
             | Shape::Rect(a, b)
             | Shape::Ellipse(a, b)
             | Shape::Highlight(a, b)
-            | Shape::Pixelate(a, b) => {
+            | Shape::Redact(a, b) => {
                 shift(a, d);
                 shift(b, d);
             }
@@ -220,7 +221,7 @@ impl Annot {
             Shape::Rect(..) => Tool::Rect,
             Shape::Ellipse(..) => Tool::Ellipse,
             Shape::Highlight(..) => Tool::Highlight,
-            Shape::Pixelate(..) => Tool::Pixelate,
+            Shape::Redact(..) => Tool::Redact,
             Shape::Text { .. } => Tool::Text,
             Shape::Number { .. } => Tool::Number,
         }
@@ -255,7 +256,7 @@ impl Annot {
             Shape::Rect(a, b)
             | Shape::Ellipse(a, b)
             | Shape::Highlight(a, b)
-            | Shape::Pixelate(a, b) => corners(norm(*a, *b)),
+            | Shape::Redact(a, b) => corners(norm(*a, *b)),
             Shape::Pen(v) if v.len() > 1 => {
                 let r = v
                     .iter()
@@ -290,7 +291,7 @@ impl Annot {
             Shape::Rect(..) => Shape::Rect(h.anchor, to),
             Shape::Ellipse(..) => Shape::Ellipse(h.anchor, to),
             Shape::Highlight(..) => Shape::Highlight(h.anchor, to),
-            Shape::Pixelate(..) => Shape::Pixelate(h.anchor, to),
+            Shape::Redact(..) => Shape::Redact(h.anchor, to),
             Shape::Pen(v) => {
                 // Escala o traço: a âncora fica parada e a alça vai até `to`.
                 let k = |from: f32, anchor: f32, to: f32| {
@@ -343,7 +344,7 @@ impl Annot {
                 let (r, e) = (norm(*a, *b), h + self.width * 2.0);
                 [r[0] - e, r[1] - e, r[2] + e, r[3] + e]
             }
-            Shape::Highlight(a, b) | Shape::Pixelate(a, b) => norm(*a, *b),
+            Shape::Highlight(a, b) | Shape::Redact(a, b) => norm(*a, *b),
             Shape::Text { .. } => text_box(self).unwrap_or([0.0; 4]),
             Shape::Number { pos, n } => {
                 let (r, _) = number_geometry(*n, self.width);
@@ -390,7 +391,7 @@ impl Annot {
                     (f - 1.0).abs() * rx.min(ry) <= h
                 }
             }
-            Shape::Highlight(..) | Shape::Pixelate(..) | Shape::Text { .. } => {
+            Shape::Highlight(..) | Shape::Redact(..) | Shape::Text { .. } => {
                 inside(self.bounds(), p, tol)
             }
             Shape::Number { pos, n } => {
@@ -422,19 +423,32 @@ pub fn contrast_color(c: [u8; 4]) -> [u8; 4] {
     }
 }
 
+/// Área pixelada? (A tarja é desenhada junto com as outras anotações, não na imagem base.)
+pub fn is_pixelated(a: &Annot) -> bool {
+    matches!(a.shape, Shape::Redact(..)) && !a.filled
+}
+
+/// Retângulo da tarja em pixels inteiros, arredondado para fora: nenhum pixel da borda
+/// fica só parcialmente coberto.
+pub fn bar_rect(a: P, b: P) -> [f32; 4] {
+    let [l, t, r, bt] = norm(a, b);
+    [l.floor(), t.floor(), r.ceil(), bt.ceil()]
+}
+
 /// Aplica as áreas pixeladas sobre a imagem original.
 pub fn bake(original: &RgbaImage, annots: &[Annot]) -> RgbaImage {
     let mut img = original.clone();
     for a in annots {
-        if let Shape::Pixelate(p, q) = a.shape {
-            pixelate(&mut img, p, q);
+        match a.shape {
+            Shape::Redact(p, q) if is_pixelated(a) => pixelate(&mut img, p, q),
+            _ => {}
         }
     }
     img
 }
 
 fn pixelate(img: &mut RgbaImage, a: P, b: P) {
-    let [l, t, r, bt] = norm(a, b);
+    let [l, t, r, bt] = bar_rect(a, b);
     let (w, h) = img.dimensions();
     let l = l.max(0.0) as u32;
     let t = t.max(0.0) as u32;
@@ -613,7 +627,15 @@ fn draw_one(pm: &mut sk::Pixmap, a: &Annot, ts: sk::Transform, origin: (i32, i32
                 );
             }
         }
-        Shape::Pixelate(..) => {}
+        Shape::Redact(p, q) => {
+            // Pixelado: já está na imagem base (`bake`).
+            let [l, t, r, b] = bar_rect(*p, *q);
+            if let Some(rc) = sk::Rect::from_ltrb(l, t, r, b).filter(|_| a.filled) {
+                let mut bar = paint(a.color, Some(255));
+                bar.anti_alias = false;
+                pm.fill_rect(rc, &bar, ts, None);
+            }
+        }
         Shape::Text { pos, text: s } => {
             let px = text::size_for(a.width);
             let mut color = a.color;
@@ -744,7 +766,7 @@ mod tests {
                 img.put_pixel(x, y, Rgba([0, 0, 0, 255]));
             }
         }
-        let a = annot(Shape::Pixelate([0.0, 0.0], [28.0, 28.0]), 4.0);
+        let a = annot(Shape::Redact([0.0, 0.0], [28.0, 28.0]), 4.0);
         let out = bake(&img, &[a]);
         for y in 0..14 {
             for x in 0..14 {
@@ -757,6 +779,40 @@ mod tests {
             "fora da área fica igual"
         );
         assert_eq!(out.get_pixel(40, 5), img.get_pixel(40, 5));
+    }
+
+    #[test]
+    fn bar_leaves_no_trace_of_what_is_below() {
+        // Duas imagens com conteúdo diferente só sob a tarja precisam sair idênticas,
+        // inclusive com cantos em posições fracionárias.
+        let a = white(60, 40);
+        let mut b = a.clone();
+        for y in 10..21 {
+            for x in 10..41 {
+                b.put_pixel(x, y, Rgba([(x * 5) as u8, (y * 9) as u8, 30, 255]));
+            }
+        }
+        let mut bar = annot(Shape::Redact([10.4, 10.6], [40.2, 20.3]), 4.0);
+        bar.filled = true;
+        let bars = [bar];
+        let sel = [5, 5, 55, 35];
+        let (ra, rb) = (
+            render(&bake(&a, &bars), sel, &bars).unwrap(),
+            render(&bake(&b, &bars), sel, &bars).unwrap(),
+        );
+        assert_ne!(a, b);
+        assert_eq!(ra, rb);
+        assert_eq!(ra.get_pixel(0, 0), a.get_pixel(5, 5), "fora fica igual");
+    }
+
+    #[test]
+    fn bar_covers_earlier_annotations() {
+        let text = annot(Shape::Line([0.0, 20.0], [60.0, 20.0]), 6.0);
+        let mut bar = annot(Shape::Redact([0.0, 0.0], [60.0, 40.0]), 4.0);
+        bar.filled = true;
+        bar.color = [0, 0, 0, 255];
+        let out = render(&white(60, 40), [0, 0, 60, 40], &[text, bar]).unwrap();
+        assert!(out.pixels().all(|p| p.0 == [0, 0, 0, 255]));
     }
 
     #[test]
@@ -927,7 +983,7 @@ mod tests {
             Shape::Rect([0.0, 0.0], [5.0, 5.0]),
             Shape::Ellipse([0.0, 0.0], [5.0, 5.0]),
             Shape::Highlight([0.0, 0.0], [5.0, 5.0]),
-            Shape::Pixelate([0.0, 0.0], [5.0, 5.0]),
+            Shape::Redact([0.0, 0.0], [5.0, 5.0]),
             Shape::Text {
                 pos: [0.0, 0.0],
                 text: "a".into(),

@@ -5,6 +5,17 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+### Segurança
+- **Ocultar** (tecla `0`, antes "Pixelar") agora cobre a área com uma **tarja opaca** por padrão: texto pixelado pode ser recuperado. Pixelar continua disponível como estilo, com um aviso no painel. A cor e o estilo iniciais ficam em Configurações > Ferramentas.
+
+### Alterado
+- Com anotações feitas, o primeiro `Esc` avisa e só o segundo descarta e fecha o editor.
+- Com vários monitores, passar a seleção para outro monitor também avisa antes de descartar as anotações.
+
+### Corrigido
+- Se o sistema recusar ou falhar na captura, aparece uma notificação. Antes, apertar Print parecia não fazer nada.
+- `Ctrl+A` em outro monitor levava as anotações junto, fora do lugar (inclusive as que escondem informação).
+
 ## [0.4.0] - 2026-12-04
 
 ### Adicionado

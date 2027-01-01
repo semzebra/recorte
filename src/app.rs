@@ -3,7 +3,7 @@
 
 use crate::annot::{self, Annot, AnnotHandle, Dash, P, Shape, Tool};
 use crate::config::{self, Config, Primary, ToolCfg};
-use crate::i18n::t;
+use crate::i18n::{n, t};
 use crate::icons::Icon;
 use crate::post;
 use crate::region;
@@ -66,6 +66,10 @@ impl Screen {
         self.baked.as_ref().unwrap_or(&self.original)
     }
 }
+
+/// Avisos de que as anotações serão descartadas (ver `App::confirm_discard`).
+const ESC_DISCARDS: &str = n("Esc de novo descarta as anotações");
+const MONITOR_DISCARDS: &str = n("Mudar de monitor descarta as anotações. Repita para continuar.");
 
 /// O que o mouse está fazendo enquanto o botão está apertado.
 #[derive(Clone, Copy)]
@@ -433,11 +437,11 @@ impl App {
 
     fn rebake(&mut self) {
         let Some(a) = self.active else { return };
-        let has_pixelate = self
-            .annots
-            .iter()
-            .any(|x| matches!(x.shape, Shape::Pixelate(..)));
+        let has_pixelate = self.annots.iter().any(annot::is_pixelated);
         let s = &mut self.screens[a];
+        if !has_pixelate && s.baked.is_none() {
+            return; // só tarjas: a imagem base não muda
+        }
         s.baked = has_pixelate.then(|| annot::bake(&s.original, &self.annots));
         s.tex
             .set(color_image(s.base()), egui::TextureOptions::LINEAR);
@@ -460,29 +464,31 @@ impl App {
     }
 
     fn push_annot(&mut self, a: Annot) {
-        let pixelate = matches!(a.shape, Shape::Pixelate(..));
+        let pixelate = matches!(a.shape, Shape::Redact(..));
         self.annots.push(a);
         self.history.push(Action::Added);
         self.redo.clear();
+        self.cancel_discard();
         if pixelate {
             self.rebake();
         }
     }
 
-    fn is_pixelate(&self, idx: usize) -> bool {
+    fn is_redact(&self, idx: usize) -> bool {
         self.annots
             .get(idx)
-            .is_some_and(|a| matches!(a.shape, Shape::Pixelate(..)))
+            .is_some_and(|a| matches!(a.shape, Shape::Redact(..)))
     }
 
     fn undo(&mut self) {
+        self.cancel_discard();
         match self.history.pop() {
             Some(Action::Added) => {
                 let pix = self
                     .annots
                     .len()
                     .checked_sub(1)
-                    .is_some_and(|i| self.is_pixelate(i));
+                    .is_some_and(|i| self.is_redact(i));
                 if let Some(a) = self.annots.pop() {
                     self.redo.push(Redo::Add(a));
                 }
@@ -495,12 +501,12 @@ impl App {
                     a.translate([-delta[0], -delta[1]]);
                 }
                 self.redo.push(Redo::Move { idx, delta });
-                if self.is_pixelate(idx) {
+                if self.is_redact(idx) {
                     self.rebake();
                 }
             }
             Some(Action::Deleted { idx, annot }) => {
-                let pix = matches!(annot.shape, Shape::Pixelate(..));
+                let pix = matches!(annot.shape, Shape::Redact(..));
                 self.annots.insert(idx.min(self.annots.len()), annot);
                 self.redo.push(Redo::Delete { idx });
                 if pix {
@@ -508,7 +514,7 @@ impl App {
                 }
             }
             Some(Action::Edited { idx, before, .. }) if idx < self.annots.len() => {
-                let pix = self.is_pixelate(idx);
+                let pix = self.is_redact(idx);
                 let after = std::mem::replace(&mut self.annots[idx], before);
                 self.redo.push(Redo::Edit { idx, annot: after });
                 if pix {
@@ -521,9 +527,10 @@ impl App {
     }
 
     fn redo_action(&mut self) {
+        self.cancel_discard();
         match self.redo.pop() {
             Some(Redo::Add(a)) => {
-                let pix = matches!(a.shape, Shape::Pixelate(..));
+                let pix = matches!(a.shape, Shape::Redact(..));
                 self.annots.push(a);
                 self.history.push(Action::Added);
                 if pix {
@@ -535,12 +542,12 @@ impl App {
                     a.translate(delta);
                 }
                 self.history.push(Action::Moved { idx, delta });
-                if self.is_pixelate(idx) {
+                if self.is_redact(idx) {
                     self.rebake();
                 }
             }
             Some(Redo::Delete { idx }) if idx < self.annots.len() => {
-                let pix = self.is_pixelate(idx);
+                let pix = self.is_redact(idx);
                 let annot = self.annots.remove(idx);
                 self.history.push(Action::Deleted { idx, annot });
                 if pix {
@@ -548,7 +555,7 @@ impl App {
                 }
             }
             Some(Redo::Edit { idx, annot }) if idx < self.annots.len() => {
-                let pix = self.is_pixelate(idx);
+                let pix = self.is_redact(idx);
                 let before = std::mem::replace(&mut self.annots[idx], annot);
                 self.history.push(Action::Edited {
                     idx,
@@ -613,13 +620,17 @@ impl App {
             });
         }
         self.redo.clear();
+        if self.is_redact(idx) {
+            self.rebake();
+        }
     }
 
     fn delete_picked(&mut self) {
+        self.cancel_discard();
         let Some(idx) = self.picked.filter(|i| *i < self.annots.len()) else {
             return;
         };
-        let pix = self.is_pixelate(idx);
+        let pix = self.is_redact(idx);
         let annot = self.annots.remove(idx);
         self.history.push(Action::Deleted { idx, annot });
         self.redo.clear();
@@ -627,6 +638,38 @@ impl App {
         if pix {
             self.rebake();
         }
+    }
+
+    /// Pode descartar as anotações? Se houver alguma, a primeira tentativa só mostra `warning`
+    /// e a segunda, com o mesmo aviso ainda na tela, confirma.
+    fn confirm_discard(&mut self, warning: &'static str) -> bool {
+        if self.annots.is_empty() || self.message.as_deref() == Some(t(warning)) {
+            return true;
+        }
+        self.message = Some(t(warning).to_string());
+        false
+    }
+
+    /// Voltou a trabalhar depois do aviso: a próxima tentativa avisa de novo.
+    fn cancel_discard(&mut self) {
+        let msg = self.message.as_deref();
+        if msg == Some(t(ESC_DISCARDS)) || msg == Some(t(MONITOR_DISCARDS)) {
+            self.message = None;
+        }
+    }
+
+    /// Leva a seleção para o monitor `m`. As anotações pertencem ao monitor em que foram feitas,
+    /// então a troca as descarta, mas só depois de confirmada. Devolve se `m` ficou ativo.
+    fn switch_monitor(&mut self, m: usize) -> bool {
+        if self.active == Some(m) {
+            return true;
+        }
+        if !self.confirm_discard(MONITOR_DISCARDS) {
+            return false;
+        }
+        self.activate(m);
+        self.cancel_discard();
+        true
     }
 
     fn next_number(&self) -> u32 {
@@ -839,11 +882,10 @@ impl App {
     }
 
     fn select_all(&mut self, m: usize) {
-        let Some(sc) = self.screens.get(m) else {
+        if m >= self.screens.len() || !self.switch_monitor(m) {
             return;
-        };
-        let (w, h) = sc.original.dimensions();
-        self.active = Some(m);
+        }
+        let (w, h) = self.screens[m].original.dimensions();
         self.sel = Some([0.0, 0.0, w as f32, h as f32]);
         self.drag = None;
         self.current = None;
@@ -933,7 +975,9 @@ impl App {
         } else if esc && self.eyedropper {
             self.eyedropper = false;
         } else if esc {
-            Self::close_all(ctx);
+            if self.confirm_discard(ESC_DISCARDS) {
+                Self::close_all(ctx);
+            }
         } else if copy {
             self.do_copy(ctx);
         } else if enter {
@@ -958,6 +1002,9 @@ impl App {
             self.undo();
         } else if delete {
             self.delete_picked();
+        }
+        if key.is_some() {
+            self.cancel_discard();
         }
         if let Some(n) = key {
             self.eyedropper = false;
@@ -1088,7 +1135,7 @@ impl App {
             && self.active != Some(m)
             && !self.eyedropper
         {
-            self.activate(m);
+            self.switch_monitor(m);
         }
         let mine = self.active == Some(m);
         let dim = Color32::from_black_alpha((self.cfg.appearance.dim as f32 * 2.55).round() as u8);
@@ -1108,7 +1155,7 @@ impl App {
                     | Tool::Rect
                     | Tool::Ellipse
                     | Tool::Highlight
-                    | Tool::Pixelate
+                    | Tool::Redact
             );
             let clamp_sel = |p: P, s: Option<Sel>| -> P {
                 match s {
@@ -1232,10 +1279,9 @@ impl App {
                             let mut p = clamp_sel(p, self.sel);
                             if shift {
                                 p = match self.tool {
-                                    Tool::Rect
-                                    | Tool::Ellipse
-                                    | Tool::Highlight
-                                    | Tool::Pixelate => selection::square(start, p),
+                                    Tool::Rect | Tool::Ellipse | Tool::Highlight | Tool::Redact => {
+                                        selection::square(start, p)
+                                    }
                                     Tool::Line | Tool::Arrow => selection::snap45(start, p),
                                     _ => p,
                                 };
@@ -1260,7 +1306,7 @@ impl App {
                                 Tool::Rect => Some(Shape::Rect(start, p)),
                                 Tool::Ellipse => Some(Shape::Ellipse(start, p)),
                                 Tool::Highlight => Some(Shape::Highlight(start, p)),
-                                Tool::Pixelate => Some(Shape::Pixelate(start, p)),
+                                Tool::Redact => Some(Shape::Redact(start, p)),
                                 _ => None,
                             };
                             self.current = shape.map(|shape| self.make_annot(self.tool, shape));
@@ -1297,14 +1343,14 @@ impl App {
                             });
                             self.redo.clear();
                         }
-                        if self.is_pixelate(idx) {
+                        if self.is_redact(idx) {
                             self.rebake();
                         }
                     }
                     Some(Drag::MoveAnnot { idx, total, .. }) if total != [0.0, 0.0] => {
                         self.history.push(Action::Moved { idx, delta: total });
                         self.redo.clear();
-                        if self.is_pixelate(idx) {
+                        if self.is_redact(idx) {
                             self.rebake();
                         }
                     }
@@ -1478,8 +1524,20 @@ impl App {
             }
         }
 
-        if self.active.is_none() || (mine && self.fresh) || (!mine && self.tool == Tool::Select) {
-            self.hint(&painter, screen);
+        // O aviso aparece também no monitor de destino, que é para onde se está olhando.
+        if !mine && self.message.as_deref() == Some(t(MONITOR_DISCARDS)) {
+            self.hint(&painter, screen, t(MONITOR_DISCARDS));
+        } else if self.active.is_none()
+            || (mine && self.fresh)
+            || (!mine && self.tool == Tool::Select)
+        {
+            self.hint(
+                &painter,
+                screen,
+                t(
+                    "Arraste para selecionar a região   ·   Ctrl+A monitor inteiro   ·   C copia a cor   ·   Esc cancela",
+                ),
+            );
         }
 
         // Lupa de pixels: enquanto se escolhe a região.
@@ -1610,10 +1668,16 @@ fn draw_annot(
             );
             p.rect_filled(Rect::from_two_pos(pt(s), pt(e)), 0.0, c);
         }
-        Shape::Pixelate(s, e) => {
-            // O resultado já está na textura; só um contorno.
+        Shape::Redact(s, e) => {
+            let [l, t, r, b] = annot::bar_rect(*s, *e);
+            let area = Rect::from_min_max(to_s([l, t]), to_s([r, b]));
+            if a.filled {
+                p.rect_filled(area, 0.0, col);
+                return;
+            }
+            // O pixelado já está na textura; só um contorno.
             p.rect_stroke(
-                Rect::from_two_pos(pt(s), pt(e)),
+                area,
                 0.0,
                 Stroke::new(1.0, Color32::WHITE),
                 StrokeKind::Middle,
@@ -1690,12 +1754,93 @@ fn pick_save_file(_: &str, _: &str, _: Option<&std::path::Path>) -> Option<std::
 }
 
 #[cfg(test)]
-mod monitor_pick_tests {
-    use super::pick_screen;
+mod tests {
+    use super::*;
 
     // Dois monitores iguais, lado a lado.
     const A: Option<[f32; 4]> = Some([0.0, 0.0, 1920.0, 1080.0]);
     const B: Option<[f32; 4]> = Some([1920.0, 0.0, 1920.0, 1080.0]);
+
+    fn app() -> App {
+        let img = RgbaImage::from_pixel(40, 40, image::Rgba([255; 4]));
+        let ctx = egui::Context::default();
+        let mut a = App::new(
+            &ctx,
+            vec![(img.clone(), None), (img, None)],
+            Config::default(),
+            None,
+        );
+        a.active = Some(0);
+        a
+    }
+
+    #[test]
+    fn esc_closes_at_once_without_annotations() {
+        assert!(app().confirm_discard(ESC_DISCARDS));
+    }
+
+    #[test]
+    fn esc_asks_before_discarding_annotations() {
+        let mut a = app();
+        let line = |a: &App| a.make_annot(Tool::Line, Shape::Line([1.0, 1.0], [9.0, 9.0]));
+        a.push_annot(line(&a));
+        assert!(!a.confirm_discard(ESC_DISCARDS), "o primeiro Esc avisa");
+        a.push_annot(line(&a));
+        assert!(
+            !a.confirm_discard(ESC_DISCARDS),
+            "desenhar de novo rearma o aviso"
+        );
+        assert!(
+            a.confirm_discard(ESC_DISCARDS),
+            "o segundo Esc seguido fecha"
+        );
+    }
+
+    #[test]
+    fn changing_monitor_asks_before_discarding_annotations() {
+        let mut a = app();
+        let line = a.make_annot(Tool::Line, Shape::Line([1.0, 1.0], [9.0, 9.0]));
+        a.push_annot(line);
+        // O aviso do Esc não vale como confirmação da troca.
+        assert!(!a.confirm_discard(ESC_DISCARDS));
+        assert!(!a.switch_monitor(1));
+        assert_eq!((a.active, a.annots.len()), (Some(0), 1), "nada se perde");
+        assert!(a.switch_monitor(0), "ficar no mesmo monitor é livre");
+        assert!(a.switch_monitor(1));
+        assert_eq!((a.active, a.annots.len()), (Some(1), 0));
+        assert!(a.message.is_none());
+        assert!(a.switch_monitor(0), "sem anotações, troca direto");
+    }
+
+    #[test]
+    fn select_all_never_carries_annotations_to_another_monitor() {
+        let mut a = app();
+        let bar = a.make_annot(Tool::Redact, Shape::Redact([1.0, 1.0], [9.0, 9.0]));
+        a.push_annot(bar);
+        a.select_all(0);
+        assert_eq!(a.annots.len(), 1, "no mesmo monitor, mantém");
+        a.select_all(1);
+        assert_eq!((a.active, a.annots.len()), (Some(0), 1), "primeiro avisa");
+        a.select_all(1);
+        assert_eq!((a.active, a.annots.len()), (Some(1), 0));
+        assert_eq!(a.sel, Some([0.0, 0.0, 40.0, 40.0]));
+    }
+
+    #[test]
+    fn switching_between_bar_and_pixelate_updates_the_base_image() {
+        let mut a = app();
+        let bar = a.make_annot(Tool::Redact, Shape::Redact([1.0, 1.0], [30.0, 30.0]));
+        a.push_annot(bar);
+        assert!(a.screens[0].baked.is_none());
+        a.tool = Tool::Select;
+        a.picked = Some(0);
+        let mut st = a.current_style();
+        st.filled = false;
+        a.restyle_picked(st);
+        assert!(a.screens[0].baked.is_some());
+        a.undo();
+        assert!(a.screens[0].baked.is_none());
+    }
 
     #[test]
     fn position_decides_when_sizes_are_equal() {

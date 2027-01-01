@@ -7,6 +7,7 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ### Segurança
 - **Ocultar** (tecla `0`, antes "Pixelar") agora cobre a área com uma **tarja opaca** por padrão: texto pixelado pode ser recuperado. Pixelar continua disponível como estilo, com um aviso no painel. A cor e o estilo iniciais ficam em Configurações > Ferramentas.
+- Dependências atualizadas: `zbus` 6.12 corrige três falhas em que uma mensagem podia travar ou cortar a comunicação com o sistema (RUSTSEC-2026-0724, 0740 e 0752); `serde` e `owned_ttf_parser` saem de versões retiradas.
 
 ### Adicionado
 - **Sugestão de tarjas:** o editor procura dados sensíveis na região escolhida (e-mail, CPF, CNPJ, cartão, telefone, IP, tokens, senhas, chave Pix e placa), contorna o que achar e oferece **Cobrir** (tecla `T`) ou **Ignorar**. As tarjas são anotações comuns, e um `Ctrl+Z` desfaz todas. Roda em segundo plano e só no computador; precisa do pacote `tesseract-ocr`. A leitura pode deixar passar dados: confira antes de compartilhar. Desligue em Configurações > Geral.

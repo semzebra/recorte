@@ -209,6 +209,8 @@ impl App {
         let (mut do_primary, mut do_save, mut do_undo, mut do_redo, mut do_settings) =
             (false, false, false, false, false);
         let mut toggle_drop = false;
+        let exposed = self.exposed();
+        let (mut do_cover, mut do_ignore) = (false, false);
         let mut more_rect = Rect::NOTHING;
         let dropper = self.eyedropper;
         let can_undo = !self.history.is_empty();
@@ -292,6 +294,27 @@ impl App {
                         ui.add_space(4.0);
                         do_primary = primary_button(ui, primary).clicked();
                     });
+                    if !exposed.is_empty() {
+                        ui.add_space(4.0);
+                        ui.horizontal(|ui| {
+                            ui.set_min_height(30.0); // texto centrado com os botões
+                            ui.label(
+                                RichText::new(format!(
+                                    "{} {}",
+                                    t("Dados sensíveis:"),
+                                    super::detect::summary(&exposed)
+                                ))
+                                .font(font(13.5))
+                                .color(theme::text()),
+                            );
+                            do_cover = crate::widgets::button(ui, t("Cobrir  (T)"), true)
+                                .on_hover_text(t(
+                                    "Põe tarjas no que foi encontrado. Confira: a leitura pode deixar passar dados.",
+                                ))
+                                .clicked();
+                            do_ignore = crate::widgets::button(ui, t("Ignorar"), false).clicked();
+                        });
+                    }
                     if let Some(m) = &self.message {
                         ui.colored_label(theme::PINK, m);
                     }
@@ -300,6 +323,13 @@ impl App {
         let rect = out.response.rect;
         self.toolbar_size = rect.size();
         self.more_btn = more_rect;
+        if do_cover {
+            self.commit_text();
+            self.cover_exposed();
+        }
+        if do_ignore {
+            self.ignore_exposed();
+        }
         if do_undo {
             self.undo();
         }

@@ -62,10 +62,11 @@ const PRESETS: [&str; 6] = [
     "<Super><Shift>s",
 ];
 
-const EDITOR_KEYS: [(&str, &str); 17] = [
+const EDITOR_KEYS: [(&str, &str); 18] = [
     ("Enter", n("Ação principal (escolhida em Geral)")),
     ("Ctrl+C", n("Copiar e sair")),
     ("C", n("Copiar cor sob o cursor")),
+    ("T", n("Cobrir os dados sensíveis encontrados")),
     ("Ctrl+A", n("Selecionar o monitor inteiro")),
     ("Ctrl+S", n("Salvar em arquivo")),
     ("Ctrl+Shift+S", n("Salvar como…")),
@@ -469,6 +470,16 @@ impl Settings {
                 )),
                 |ui| {
                     widgets::toggle(ui, &mut cfg.capture.start_region);
+                },
+            );
+            widgets::row(
+                ui,
+                t("Procurar dados sensíveis"),
+                Some(t(
+                    "Sugere tarjas para e-mails, CPF, senhas e outros, sem sair do computador. Precisa do pacote tesseract-ocr",
+                )),
+                |ui| {
+                    widgets::toggle(ui, &mut cfg.capture.detect);
                 },
             );
         });

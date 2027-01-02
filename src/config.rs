@@ -101,6 +101,8 @@ pub struct Capture {
     pub delay: u8,
     /// O editor já abre com uma região: a última capturada, ou um trecho pequeno no centro.
     pub start_region: bool,
+    /// Procurar dados sensíveis na região e sugerir tarjas (precisa do Tesseract).
+    pub detect: bool,
 }
 
 impl Default for Capture {
@@ -108,6 +110,7 @@ impl Default for Capture {
         Self {
             delay: 0,
             start_region: true,
+            detect: true,
         }
     }
 }

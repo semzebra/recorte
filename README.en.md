@@ -26,6 +26,7 @@ _Editor over a demo image (`RECORTE_DEMO=1`)._
 - **Full screen** capture with no selection, and a configurable **delay** before capturing.
 - **Editor:** pencil, line, arrow, rectangle, circle, highlighter, text (with a "label" background),
   numbered marker and redact (solid bar or pixelate); dashed or dotted strokes; shadow; move, delete, undo and redo.
+- **Sensitive data:** suggests solid bars over emails, passwords, tokens and more, reading the capture on your own computer (optional, needs Tesseract).
 - **After capturing:** copy and/or save (PNG, JPG or WebP), with a flash and shutter sound,
   a notification with a thumbnail and buttons.
 - **Settings** in their own window, light/dark theme, and global shortcuts on GNOME.
@@ -52,7 +53,7 @@ system's keyboard settings with the command `recorte` (or `recorte --fullscreen`
 
 ### From source
 
-You need [Rust](https://rustup.rs) 1.85 or newer.
+You need [Rust](https://rustup.rs) 1.95 or newer.
 
 ```bash
 git clone https://github.com/semzebra/recorte.git

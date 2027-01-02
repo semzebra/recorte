@@ -26,6 +26,7 @@ _Editor sobre uma imagem de demonstração (`RECORTE_DEMO=1`)._
 - **Tela inteira** direto, sem seleção, e **atraso** configurável antes de capturar.
 - **Editor:** lápis, linha, seta, retângulo, círculo, marca-texto, texto (com fundo "etiqueta"),
   marcador numerado e ocultar (tarja ou pixelar); linhas tracejadas ou pontilhadas; sombra; mover, apagar, desfazer e refazer.
+- **Dados sensíveis:** sugere tarjas para e-mails, CPF, senhas, tokens e outros, lendo a captura no próprio computador (opcional, com o Tesseract).
 - **Depois de capturar:** copiar e/ou salvar (PNG, JPG ou WebP), com flash e som de obturador, notificação, miniatura e botões.
 - **Configurações** em janela própria, tema claro/escuro e atalhos globais no GNOME.
 - **Levar a captura adiante:** **fixar na tela** (janela flutuante, `Ctrl+P`) e **abrir com…** outro programa (`Ctrl+O`).
@@ -48,7 +49,7 @@ configurações de teclado do sistema, com o comando `recorte` (ou `recorte --fu
 
 ### A partir do código-fonte
 
-Precisa do [Rust](https://rustup.rs) 1.85 ou mais novo.
+Precisa do [Rust](https://rustup.rs) 1.95 ou mais novo.
 
 ```bash
 git clone https://github.com/semzebra/recorte.git

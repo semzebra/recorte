@@ -5,6 +5,8 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 
 ## [Não lançado]
 
+## [0.5.0] - 2027-01-01
+
 ### Segurança
 - **Ocultar** (tecla `0`, antes "Pixelar") agora cobre a área com uma **tarja opaca** por padrão: texto pixelado pode ser recuperado. Pixelar continua disponível como estilo, com um aviso no painel. A cor e o estilo iniciais ficam em Configurações > Ferramentas.
 - Dependências atualizadas: `zbus` 6.12 corrige três falhas em que uma mensagem podia travar ou cortar a comunicação com o sistema (RUSTSEC-2026-0724, 0740 e 0752); `serde` e `owned_ttf_parser` saem de versões retiradas.
@@ -20,6 +22,7 @@ Versionamento: [SemVer](https://semver.org/lang/pt-BR/).
 ### Corrigido
 - Se o sistema recusar ou falhar na captura, aparece uma notificação. Antes, apertar Print parecia não fazer nada.
 - `Ctrl+A` em outro monitor levava as anotações junto, fora do lugar (inclusive as que escondem informação).
+- A documentação pedia Rust 1.85 para compilar, mas as dependências já exigiam o 1.95.
 
 ## [0.4.0] - 2026-12-04
 

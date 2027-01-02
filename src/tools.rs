@@ -81,9 +81,9 @@ pub const TOOLS: [ToolInfo; 10] = [
         key_label: "9",
     },
     ToolInfo {
-        tool: Tool::Pixelate,
+        tool: Tool::Redact,
         icon: Icon::Pixelate,
-        name: n("Pixelar"),
+        name: n("Ocultar"),
         key: Key::Num0,
         key_label: "0",
     },
@@ -103,6 +103,8 @@ pub struct Opts {
     pub shadow: bool,
     pub label: bool,
     pub fill: bool,
+    /// Escolha entre tarja e pixelar.
+    pub redact: bool,
 }
 
 pub fn options(t: Tool) -> Option<Opts> {
@@ -113,9 +115,16 @@ pub fn options(t: Tool) -> Option<Opts> {
         shadow: true,
         label: false,
         fill: false,
+        redact: false,
     };
     match t {
-        Tool::Select | Tool::Pixelate => None,
+        Tool::Select => None,
+        Tool::Redact => Some(Opts {
+            size: None,
+            shadow: false,
+            redact: true,
+            ..base
+        }),
         Tool::Pen => Some(base),
         Tool::Line | Tool::Arrow => Some(Opts { dash: true, ..base }),
         Tool::Rect | Tool::Ellipse => Some(Opts {

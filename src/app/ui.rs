@@ -587,6 +587,25 @@ impl App {
                                 );
                             });
                         }
+                        if o.redact {
+                            ui.horizontal(|ui| {
+                                row_label(ui, t("Estilo"));
+                                segmented(
+                                    ui,
+                                    &mut st.filled,
+                                    &[(true, t("Tarja")), (false, t("Pixelar"))],
+                                );
+                            });
+                            if !st.filled {
+                                ui.label(
+                                    RichText::new(t(
+                                        "Texto pixelado pode ser recuperado. Para dados sensíveis, use a tarja.",
+                                    ))
+                                    .font(font(12.5))
+                                    .color(theme::muted()),
+                                );
+                            }
+                        }
                         if o.label {
                             ui.horizontal(|ui| {
                                 row_label(ui, t("Estilo"));
@@ -691,11 +710,8 @@ impl App {
         }
     }
 
-    /// Instrução inicial, antes de haver seleção.
-    pub(super) fn hint(&self, painter: &egui::Painter, screen: Rect) {
-        let text = t(
-            "Arraste para selecionar a região   ·   Ctrl+A monitor inteiro   ·   C copia a cor   ·   Esc cancela",
-        );
+    /// Instrução ou aviso no alto do monitor.
+    pub(super) fn hint(&self, painter: &egui::Painter, screen: Rect, text: &str) {
         let g = painter.layout_no_wrap(text.into(), font(15.0), Color32::from_gray(235));
         let rect = Rect::from_center_size(
             Pos2::new(screen.center().x, screen.top() + 56.0),

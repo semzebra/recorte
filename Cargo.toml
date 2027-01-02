@@ -3,7 +3,7 @@ name = "recorte"
 version = "0.4.0"
 edition = "2024"
 rust-version = "1.85"
-description = "Captura de tela leve com anotações (setas, texto, marcadores, pixelar)"
+description = "Captura de tela leve com anotações (setas, texto, marcadores, tarja)"
 authors = ["Valdecir Junior <valdecir.junior@outlook.com>"]
 license = "GPL-3.0-or-later"
 repository = "https://github.com/semzebra/recorte"
@@ -53,7 +53,7 @@ section = "graphics"
 priority = "optional"
 extended-description = """\
 Captura de tela leve para Linux, com editor de anotações: setas, texto, marcadores \
-numerados, marca-texto, pixelar e mais. Funciona em Wayland e X11, com vários monitores, \
+numerados, marca-texto, tarja e mais. Funciona em Wayland e X11, com vários monitores, \
 atraso, tela inteira e notificação com prévia. Não mantém nenhum processo em segundo plano."""
 # Ligações diretas (ldd) e bibliotecas que o programa carrega sob demanda (Wayland, X11, EGL/GL).
 depends = """\

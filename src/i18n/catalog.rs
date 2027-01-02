@@ -457,6 +457,23 @@ pub const CATALOG: &[(&str, &str, &str)] = &[
     ("Marca-texto", "Highlighter", "Marcador"),
     ("Número", "Number", "Número"),
     ("Pixelar", "Pixelate", "Pixelar"),
+    ("Ocultar", "Redact", "Ocultar"),
+    ("Tarja", "Solid bar", "Barra sólida"),
+    (
+        "Texto pixelado pode ser recuperado. Para dados sensíveis, use a tarja.",
+        "Pixelated text can be recovered. For sensitive data, use the solid bar.",
+        "El texto pixelado se puede recuperar. Para datos sensibles, usa la barra sólida.",
+    ),
+    (
+        "Esc de novo descarta as anotações",
+        "Press Esc again to discard the annotations",
+        "Pulsa Esc otra vez para descartar las anotaciones",
+    ),
+    (
+        "Mudar de monitor descarta as anotações. Repita para continuar.",
+        "Switching monitors discards the annotations. Repeat to continue.",
+        "Cambiar de monitor descarta las anotaciones. Repite para continuar.",
+    ),
     ("Espessura", "Thickness", "Grosor"),
     ("Tamanho", "Size", "Tamaño"),
     ("1 ou M", "1 or M", "1 o M"),

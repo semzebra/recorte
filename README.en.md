@@ -9,7 +9,7 @@
 [Português](README.md) · **English**
 
 A lightweight screenshot tool for Linux, written in Rust, with a Flameshot-style annotation editor:
-arrows, text, numbered markers, highlighter, pixelate and more. It is a single executable, keeps no
+arrows, text, numbered markers, highlighter, redaction and more. It is a single executable, keeps no
 background process running and needs no development libraries on your system.
 
 ![Recorte editor with the toolbar, the arrow options panel, numbered markers and a dashed ellipse](docs/img/editor.png)
@@ -25,7 +25,7 @@ _Editor over a demo image (`RECORTE_DEMO=1`)._
 - **Region capture** with a pixel magnifier (shows the color in hex) and multi-monitor support.
 - **Full screen** capture with no selection, and a configurable **delay** before capturing.
 - **Editor:** pencil, line, arrow, rectangle, circle, highlighter, text (with a "label" background),
-  numbered marker and pixelate; dashed or dotted strokes; shadow; move, delete, undo and redo.
+  numbered marker and redact (solid bar or pixelate); dashed or dotted strokes; shadow; move, delete, undo and redo.
 - **After capturing:** copy and/or save (PNG, JPG or WebP), with a flash and shutter sound,
   a notification with a thumbnail and buttons.
 - **Settings** in their own window, light/dark theme, and global shortcuts on GNOME.
@@ -131,12 +131,12 @@ or close it).
 | Highlighter | 7 | |
 | Text | 8 | click and type, Enter confirms; the "Label" style adds a colored background |
 | Number | 9 | markers 1, 2, 3… on each click |
-| Pixelate | 0 | hides sensitive information |
+| Redact | 0 | solid bar (default), for sensitive information; the "Pixelate" style is only a visual effect, since pixelated text can be recovered |
 
 Text, numbers and strokes accept a **shadow**.
 
 Keys: `Enter` or `Ctrl+C` copies and exits · `Ctrl+S` saves · `Ctrl+P` pins on screen · `Ctrl+O` opens
-in another program · `Ctrl+Z` undoes · `Ctrl+Shift+Z` or `Ctrl+Y` redoes · `Esc` cancels. While
+in another program · `Ctrl+Z` undoes · `Ctrl+Shift+Z` or `Ctrl+Y` redoes · `Esc` cancels (asks for a second `Esc` if there are annotations). While
 dragging: `Space` moves the whole selection · `Shift` keeps proportions (square, or lines in
 multiples of 45°).
 
